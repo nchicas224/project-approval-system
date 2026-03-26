@@ -27,7 +27,7 @@ Make sure you have the following installed before starting:
 ## Step 1 — Clone the Repo
 
 ```
-git clone <https://github.com/[your-username]/project-approval-system.git>
+git clone <https://github.com/kyleestes00/project-approval-system/>
 cd project-approval-system
 ```
 
