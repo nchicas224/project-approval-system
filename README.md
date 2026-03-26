@@ -26,41 +26,41 @@ Make sure you have the following installed before starting:
 
 ## Step 1 — Clone the Repo
 
-\```bash
+```bash
 git clone <https://github.com/[your-username]/project-approval-system.git>
 cd project-approval-system
-\```
+```
 
 ## Step 2 — Create Virtual Environment
 
-\```bash
+```bash
 python3 -m venv venv
-\```
+```
 
 ## Step 3 — Activate Virtual Environment
 
-\```bash
+```bash
 source venv/bin/activate
-\```
+```
 You should see `(venv)` at the start of your terminal line.
 
 ## Step 4 — Install Dependencies
 
-\```bash
+```bash
 pip install -r requirements.txt
-\```
+```
 
 ## Step 5 — Run Migrations
 
-\```bash
+```bash
 python manage.py migrate
-\```
+```
 
 ## Step 6 — Start the Server
 
-\```bash
+```bash
 python manage.py runserver
-\```
+```
 Visit **<http://127.0.0.1:8000>** in your browser to test
 
 ---
@@ -68,15 +68,15 @@ Visit **<http://127.0.0.1:8000>** in your browser to test
 ## Daily Workflow
 
 Before starting work — always pull first:
-\```bash
+```bash
 git pull origin main
-\```
+```
 
 After making changes:
-\```bash
+```bash
 git add .
 git commit -m "describe what you changed"
 git push origin main
-\```
+```
 
 ---
