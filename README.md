@@ -1,5 +1,5 @@
 Project Approval System
--test
+
 Team Members:
 - Brandon Anderson
 - Wyatt Humphrey
