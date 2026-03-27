@@ -1,0 +1,22 @@
+<h1>Dashboard</h1>
+
+<p>Welcome {{ request.user.username }}</p>
+
+<p>Your role: {{ request.user.userprofile.role }}</p>
+
+<hr>
+
+<!-- Everyone sees this -->
+<p>General dashboard content here</p>
+
+<!-- Only managers + admins -->
+{% if request.user.userprofile.role == 'manager' or request.user.userprofile.role == 'admin' %}
+    <a href="/manage-users/">Manage Users</a>
+{% endif %}
+
+<!-- Only admins -->
+{% if request.user.userprofile.role == 'admin' %}
+    <a href="/admin-tools/">Admin Tools</a>
+{% endif %}
+
+<a href="/logout">Logout</a>
