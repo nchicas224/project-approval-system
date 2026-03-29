@@ -29,4 +29,5 @@ urlpatterns = [
 
     # Accounts (login, register, logout)
     path('', include('accounts.urls')),
+    
 ]

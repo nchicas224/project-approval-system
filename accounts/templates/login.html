@@ -3,15 +3,31 @@
 {% block title %}Login{% endblock %}
 
 {% block content %}
-<h2>Login</h2>
 
-<form method="POST">
-    {% csrf_token %}
-    <input name="username" placeholder="Username">
-    <input name="password" type="password" placeholder="Password">
-    <button type="submit">Login</button>
-</form>
 
+<div class="max-w-md mx-auto px-4 mt-16">
+    <div class="bg-white shadow-md rounded-lg p-8">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">Login</h2>
+
+        <form method="POST">
+            {% csrf_token %}
+            <div class="mb-4">
+                <label for="username" class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                <input id="username" name="username" type="text" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <div class="mb-6">
+                <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                <input id="password" name="password" type="password" required
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+            <button type="submit" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2.5 rounded-lg">Login</button>
+        </form>
+
+        <p class="mt-6 text-center text-sm text-gray-600">
+        Don't have an account? <a href="/register/" class="text-blue-600 hover:text-blue-500 font-medium">Register</a>
+        </p>
+    </div>
+</div>
 {{ error }}
 
 {% endblock %}

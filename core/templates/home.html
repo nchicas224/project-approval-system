@@ -1,17 +1,32 @@
 {% extends "base.html" %}
 
-{% block title %}Home Page{% endblock %}
+{% block title %}Home{% endblock %}
 
 {% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
+    <h1 class="text-5xl font-bold text-gray-900 mb-6">Project Approval System</h1>
+    <p class="text-xl text-gray-600 mb-10 max-w-2xl mx-auto">
+        Submit projects for review, track approval status, and manage your team's
+        workflow — all in one place.
+    </p>
 
-<h1>Home Page</h1>
 
 {% if user.is_authenticated %}
-    <p>Welcome {{ user.username }}</p>
-    <a href="/logout/">Logout</a>
+    <p class="text-lg text-gray-700 mb-8">Welcome back, <span class="font-semibold">{{ user.username }}</span>!</p>
+    <a href="/dashboard/"
+        class="inline-block bg-blue-500 hover:bg-blue-600 text-white font-medium px-8 py-3 rounded-lg text-lg">
+        Go to Dashboard
+    </a>
 {% else %}
-    <p>You are not logged in</p>
-    <a href="/login/">Login</a>
-    <a href="/register/">Register</a>
+    <div class="flex items-center justify-center space-x-4">
+        <a href="/login/" class="bg-blue-500 hover:bg-blue-600 text-white font-medium px-8 py-3 rounded-lg text-lg">
+            Login
+        </a>
+        <a href="/register/"
+            class="border-2 border-blue-500 text-blue-600 hover:bg-blue-50 font-medium px-8 py-3 rounded-lg text-lg">
+            Register
+        </a>
+    </div>
 {% endif %}
+</div> 
 {% endblock %}
