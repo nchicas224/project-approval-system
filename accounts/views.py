@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
+from .models import UserProfile
 
 # Create your views here.
 
@@ -44,17 +45,15 @@ def register_view(request):
         user = User.objects.create_user(
             username=username,
             email=email,
-            password=password
+            password=password,
+            first_name=first_name,
+            last_name=last_name
         )
 
-        # Save additional user info
-        user.first_name = first_name
-        user.last_name = last_name
-        user.save()
-
-        # Save phone to profile
-        user.userprofile.phone = phone
-        user.userprofile.save()
+        # Save phone to profile (Added fallback to signal timing issues)
+        profile, _ = UserProfile.objects.get_or_create(user=user)
+        profile.phone = phone
+        profile.save()
 
         return redirect('/login')
 
