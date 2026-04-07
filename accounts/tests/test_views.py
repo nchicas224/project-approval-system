@@ -11,6 +11,7 @@ User = get_user_model()
 def test_register_view_creates_user(client):
     url = reverse('register')
 
+    # Simulate registration from POST request
     response = client.post(url, {
         'username': 'testuser',
         'first_name': 'Test',
@@ -20,9 +21,11 @@ def test_register_view_creates_user(client):
         'phone': '123456789'
     })
 
+    # verify redirect to login page after registration
     assert response.status_code == 302
     assert response.url == '/login'
 
+    # verify User and UserProfile created with the correct data
     user = User.objects.get(username='testuser')
     profile = UserProfile.objects.get(user=user)
 
