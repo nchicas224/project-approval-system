@@ -1,37 +1,68 @@
+<!--
+    This is the base html template for the various project views.
+
+    Contains: navigation bar, message alerts, content block, and footer
+
+-->
+
 <!DOCTYPE html>
 <html lang="en">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>{% block title %}Project Approval System{% endblock %}</title>
+
+        <!-- Tailwinds CSS -->
         <script src="https://cdn.tailwindcss.com"></script>
+
+        <!-- HTMX -->
         <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+
+        <!-- Allows for child templates to add to head -->
         {% block extra_head %}{% endblock %}
     </head>
+
+
     <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' class="bg-gray-50 min-h-screen flex flex-col">
+        
+        <!-- NAVIGATION BAR -->
         <nav class="bg-blue-500 shadow-lg">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex items-center justify-between h-16">
                     <div class="flex items-center space-x-8">
+                        
+                        <!-- Left Side Links -->
                         <a href="/" class="text-white font-bold text-xl"> ProjectManager</a>
                         <a href="/" class="text-blue-100 hover:text-white text-sm">Home</a>
+
+                        <!-- Links visible if the user is authenticated -->
                         {% if user.is_authenticated %}
                             <a href="/dashboard/" class="text-blue-100 hover:text-white text-sm">Dashboard</a>
                             <a href="/submit-project/" class="text-blue-100 hover:text-white text-sm">Submit Project </a>
+
+                            <!-- Links visible to managers and admins-->
                             {% if user.userprofile.role == 'manager' or user.userprofile.role == 'admin' %}
                                 <a href="/approvals/" class="text-blue-100 hover:text-white text-sm">Approvals</a>
                                 <a href="/manage-users/" class="text-blue-100 hover:text-white text-sm">Manager Users</a>
                             {% endif %}
+
+                            <!-- Links only visible to admins-->
                             {% if user.userprofile.role == 'admin' %}
                                 <a href="/admin/" class="text-blue-100 hover:text-white text-sm">Admin Tools</a>
                             {% endif %}
                         {% endif %}
                     </div>
+
+                    <!-- Right Side Links-->
                     <div class="flex items-center space-x-4">
+
+                        <!-- IF logged in displays logout button -->
                         {% if user.is_authenticated %}
                             <span class="text-blue-200 text-sm">{{ user.username }} ({{ user.userprofile.role }})</span>
                             <a href="/logout/" class="bg-blue-400 hover:bg-indigo-400 text-white text-sm px-3 py-1.5 rounded">Logout</a>
                         {% else %}
+
+                        <!-- Deafult if not logged in -->
                             <a href="/login/" class="text-blue-100 hover:text-white text-sm">Login</a>
                             <a href="/register/" class="bg-white text-blue-600 hover:bg-indigo-50 text-sm px-3 py-1.5 rounded font-medium">Register</a>
                         {% endif %}
@@ -40,6 +71,7 @@
             </div>
         </nav>
 
+        <!-- Displays important messages: success, error, or warning -->
         {% if messages %}
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
             {% for message in messages %}
@@ -54,10 +86,12 @@
         </div>
         {% endif %}
 
+        <!-- Allows child templates to insert thier own content-->
         <main class="flex-1">
             {% block content %}{% endblock %}
         </main>
 
+        <!-- FOOTER-->
         <footer class="bg-gray-800 text-gray-400 text-sm py-6 mt-12">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                 <p>Project Approval System &mdash; CMSC 490 Group Project</p>

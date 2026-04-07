@@ -1,6 +1,7 @@
 Project Approval System
 
 Team Members:
+
 - Brandon Anderson
 - Wyatt Humphrey
 - Nelson Chicas-Rivas
@@ -11,7 +12,6 @@ Description:
 A system for submitting, tracking, and managing project approvals.
 
 Tech Stack:
-- TBD
 
 How to Set Up
 
@@ -42,6 +42,7 @@ python3 -m venv venv
 ```
 source venv/bin/activate
 ```
+
 You should see `(venv)` at the start of your terminal line.
 
 ## Step 4 — Install Dependencies
@@ -61,6 +62,7 @@ python manage.py migrate
 ```
 python manage.py runserver
 ```
+
 Visit **<http://127.0.0.1:8000>** in your browser to test
 
 ---
@@ -68,11 +70,13 @@ Visit **<http://127.0.0.1:8000>** in your browser to test
 ## Daily Workflow
 
 Before starting work — always pull first:
+
 ```
 git pull origin main
 ```
 
 After making changes:
+
 ```
 git add .
 git commit -m "describe what you changed"
