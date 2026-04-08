@@ -28,7 +28,7 @@ urlpatterns = [
     path('dashboard/', include('dashboard.urls')),
 
     # Accounts (login, register, logout)
-    path('accounts/', include('accounts.urls')),
+    path('', include('accounts.urls')),
 
     # Submissions (urls related to Project Requests)
     path('submissions/', include('submissions.urls'))
