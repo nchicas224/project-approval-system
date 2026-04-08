@@ -16,18 +16,21 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from core.views import home, dashboard_view  # import dashboard
+from .views import home  # import dashboard
 
 urlpatterns = [
     path('admin/', admin.site.urls),
 
     # Public home page
-    path('', home),
+    path('', home, name='home'),
 
     # Dashboard (after login)
-    path('dashboard/', dashboard_view),
+    path('dashboard/', include('dashboard.urls')),
 
     # Accounts (login, register, logout)
-    path('', include('accounts.urls')),
+    path('accounts/', include('accounts.urls')),
+
+    # Submissions (urls related to Project Requests)
+    path('submissions/', include('submissions.urls'))
     
 ]

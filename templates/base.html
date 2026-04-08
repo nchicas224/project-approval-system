@@ -38,7 +38,7 @@
                         <!-- Links visible if the user is authenticated -->
                         {% if user.is_authenticated %}
                             <a href="/dashboard/" class="text-blue-100 hover:text-white text-sm">Dashboard</a>
-                            <a href="/submit-project/" class="text-blue-100 hover:text-white text-sm">Submit Project </a>
+                            <a href="/submissions/submit" class="text-blue-100 hover:text-white text-sm">Submit Project </a>
 
                             <!-- Links visible to managers and admins-->
                             {% if user.userprofile.role == 'manager' or user.userprofile.role == 'admin' %}
