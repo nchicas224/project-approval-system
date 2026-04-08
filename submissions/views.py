@@ -6,16 +6,6 @@ from django.shortcuts import redirect
 from django.http import HttpRequest, HttpResponse
 
 # Create your views here.
-
-# Public home page (accessible to everyone)
-def home(request):
-    return render(request, "home.html")
-
-# Dashboard page (only accessible to logged-in users)
-@login_required
-def dashboard_view(request):
-    return render(request, "dashboard.html")
-
 @login_required
 def submit_request(request: HttpRequest) -> HttpResponse:
     if request.method == 'POST':

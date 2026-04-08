@@ -18,3 +18,4 @@ def test_create_project_request():
     assert req.status == 'pending'
     assert req.priority == 'low'
     assert req.created_by == user
+    assert req.assigned_to == user
