@@ -84,3 +84,14 @@ git push origin main
 ```
 
 ---
+
+## Running Tests
+
+To run tests type ```pytest``` into the command line from the global directory.
+
+```
+cd project-approval-system
+```
+```
+pytest
+```
