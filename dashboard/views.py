@@ -10,7 +10,7 @@ from submissions.models import ProjectRequest
 # Dashboard page (only accessible to logged-in users)
 @login_required
 def dashboard_view(request):
-    projects = ProjectRequest.objects.filter(created_by = request.user)
+    projects = ProjectRequest.objects.filter(created_by = request.user).values('title','status','priority','created_at')
     counts = {item['status']: item['count'] for item in projects.values('status').annotate(count=Count('status'))}
     context = {
         'projects': projects,
