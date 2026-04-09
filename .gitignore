@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 .env
 db.sqlite3
+project_approval_system/__pycache__/
