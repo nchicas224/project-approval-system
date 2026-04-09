@@ -17,6 +17,7 @@ def submit_request(request: HttpRequest) -> HttpResponse:
 
         project = form.save(commit=False)
         project.created_by = request.user
+        project.assigned_to = request.user
         project.save()
 
         return redirect('dashboard')
