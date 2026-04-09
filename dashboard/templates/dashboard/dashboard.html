@@ -5,8 +5,7 @@
 {% block title %}Dashboard - Project Approval System{% endblock %}
 
 {% block extra_head %}
-
-
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 {% endblock %}
 
 
@@ -48,6 +47,34 @@
             {% endfor %}
         </div>
     </div>  
+
+    <div class="md:col-span-1 bg-white shadow-md rounded-lg p-6 flex flex-col items-center">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4 self-start">Status Breakdown</h2>
+        <canvas id="statusChart"></canvas>
+
+        <!-- the argument errors if present are a result of jinja and js syntax differences-->
+        <script>
+            const ctx = document.getElementById('statusChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pending', 'Approved', 'Denied'],
+                    datasets: [{
+                        data: [{{ pending_count }}, {{ approved_count }}, {{ denied_count }}],
+                backgroundColor: ['#fef08a', '#bbf7d0', '#fecaca'],
+                borderColor: ['#ca8a04', '#16a34a', '#dc2626'],
+                borderWidth: 1
+                    }]
+                },
+                options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+            });
+        </script>
+    </div>
 </div>
 
 {% endblock %}
