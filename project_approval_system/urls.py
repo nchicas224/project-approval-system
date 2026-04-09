@@ -1,3 +1,4 @@
+# urls.py
 """
 URL configuration for project_approval_system project.
 

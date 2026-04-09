@@ -10,8 +10,8 @@ def login_view(request):
     if request.method == "POST":
 
         # Get form data
-        username = request.POST['username']
-        password = request.POST['password']
+        username = request.get('username')
+        password = request.get('password')
 
         # Authenticate user credentials
         user = authenticate(request, username=username, password=password)
@@ -30,12 +30,12 @@ def register_view(request):
     if request.method == "POST":
 
         # Get form data
-        username = request.POST.get('username')
-        first_name = request.POST.get('first_name')
-        last_name = request.POST.get('last_name')
-        email = request.POST.get('email')
-        password = request.POST.get('password')
-        phone = request.POST.get('phone')
+        username = request.get('username')
+        first_name = request.get('first_name')
+        last_name = request.get('last_name')
+        email = request.get('email')
+        password = request.get('password')
+        phone = request.get('phone')
 
         # Check if username already exists
         if User.objects.filter(username=username).exists():
