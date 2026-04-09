@@ -5,8 +5,7 @@
 {% block title %}Dashboard - Project Approval System{% endblock %}
 
 {% block extra_head %}
-
-
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 {% endblock %}
 
 
@@ -29,20 +28,53 @@
         <h2 class="text-lg font-semibold text-gray-900 mb-4">Recent Projects</h2>
 
         <div class="space-y-3">
-            <!-- Placeholder (replace with real data later) -->
+            {% for project in projects %}
+            <div class="border border-gray-200 rounded p-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-medium text-gray-900">{{ project.title }}</h3>
+                    <span class="text-xs font-semibold px-2 py-1 rounded 
+                        {% if project.status == 'approved' %}bg-green-100 text-green-800
+                        {% elif project.status == 'denied'%}bg-red-100 text-red-800
+                        {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                        {{ project.status|capfirst }}
+                    </span>
+                </div>
+                <p class="text-sm text-gray-500 mt-1">Priority: {{ project.priority|capfirst }} </p>
+                <p class="text-xs text-gray-400 mt-1">Submmited: {{ project.created_at|date:"m/d/y" }} at {{ project.created_at|time:"g:i A" }}</p>
+            </div>
+            {% empty %}
+            <p class="text-xs text-gray-400">No projects submitted yet.</p>
+            {% endfor %}
         </div>
     </div>  
-<!-- Everyone sees this -->
-<p>General dashboard content here</p>
 
-<!-- Only managers + admins -->
-{% if request.user.userprofile.role == 'manager' or request.user.userprofile.role == 'admin' %}
-    <a href="/manage-users/">Manage Users</a>
-{% endif %}
+    <div class="md:col-span-1 bg-white shadow-md rounded-lg p-6 flex flex-col items-center">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4 self-start">Status Breakdown</h2>
+        <canvas id="statusChart"></canvas>
 
-<!-- Only admins -->
-{% if request.user.userprofile.role == 'admin' %}
-    <a href="/admin-tools/">Admin Tools</a>
-{% endif %}
+        <!-- the argument errors if present are a result of jinja and js syntax differences-->
+        <script>
+            const ctx = document.getElementById('statusChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pending', 'Approved', 'Denied'],
+                    datasets: [{
+                        data: [{{ pending_count }}, {{ approved_count }}, {{ denied_count }}],
+                backgroundColor: ['#fef08a', '#bbf7d0', '#fecaca'],
+                borderColor: ['#ca8a04', '#16a34a', '#dc2626'],
+                borderWidth: 1
+                    }]
+                },
+                options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+            });
+        </script>
+    </div>
+</div>
 
 {% endblock %}

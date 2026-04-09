@@ -10,8 +10,8 @@ def login_view(request):
     if request.method == "POST":
 
         # Get form data
-        username = request.POST['username']
-        password = request.POST['password']
+        username = request.POST.get('username')
+        password = request.POST.get('password')
 
         # Authenticate user credentials
         user = authenticate(request, username=username, password=password)

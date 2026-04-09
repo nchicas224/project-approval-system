@@ -1,3 +1,5 @@
+# views.py
+
 from django.shortcuts import render
 
 # Public home page (accessible to everyone)
