@@ -19,6 +19,7 @@ from django.contrib import admin
 from django.urls import path, include
 from .views import home  # import dashboard
 
+
 urlpatterns = [
     path('admin/', admin.site.urls),
 
@@ -37,3 +38,6 @@ urlpatterns = [
     # Approvals (urls related to Project Approvals)
     path('approvals/', include('approvals.urls'))
 ]
+
+handler404 = 'project_approval_system.views.error_404'
+handler500 = 'project_approval_system.views.error_500'
