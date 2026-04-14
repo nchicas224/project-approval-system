@@ -1,3 +1,5 @@
+# accounts.py/tests/test_views.py
+
 # Tests for the accounts app views (registration, login, etc.)
 
 import pytest
@@ -8,25 +10,38 @@ from accounts.models import UserProfile
 User = get_user_model()
 
 @pytest.mark.django_db
-def test_register_view_creates_user(client):
-    url = reverse('register')
+class TestRegistrationView:
 
-    # Simulate registration from POST request
-    response = client.post(url, {
-        'username': 'testuser',
-        'first_name': 'Test',
-        'last_name': 'User',
-        'email': 'test@example.com',
-        'password': 'password123',
-        'phone': '123456789'
-    })
+    def test_register_view_creates_user(self, client):
+        url = reverse('register')
 
-    # verify redirect to login page after registration
-    assert response.status_code == 302
-    assert response.url == '/login'
+        # Simulate registration from POST request
+        response = client.post(url, {
+            'username': 'testuser',
+            'first_name': 'Test',
+            'last_name': 'User',
+            'email': 'test@example.com',
+            'password': 'password123',
+            'phone': '123456789'
+        })
 
-    # verify User and UserProfile created with the correct data
-    user = User.objects.get(username='testuser')
-    profile = UserProfile.objects.get(user=user)
+        # verify redirect to login page after registration
+        assert response.status_code == 302
+        assert response.url == '/login'
 
-    assert profile.phone == '123456789'
+        # verify User and UserProfile created with the correct data
+        user = User.objects.get(username='testuser')
+
+        assert user.first_name == 'Test'
+        assert user.userprofile.phone == '123456789'
+
+@pytest.mark.django_db
+class TestLoginView:
+    def test_valid_login_redirects_to_dashboard(self, client):
+        User.objects.create_user(username='testuser', password='password123')
+        response = client.post(reverse('login'), {
+            'username': 'testuser',
+            'password': 'password123',
+        })
+        assert response.status_code == 302
+        assert response.url == '/dashboard'
