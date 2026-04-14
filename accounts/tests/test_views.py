@@ -22,6 +22,7 @@ class TestRegistrationView:
             'last_name': 'User',
             'email': 'test@example.com',
             'password': 'password123',
+            'password_confirm': 'password123',
             'phone': '123456789'
         })
 

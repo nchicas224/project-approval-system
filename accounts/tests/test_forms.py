@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 
 class TestLoginForm:
     def test_valid_data(self):
-        form = LoginForm(dat={'username': 'testuser', 'password': 'password'})
+        form = LoginForm(data={'username': 'testuser', 'password': 'password'})
         assert form.is_valid()
 
     def test_missing_username(self):
@@ -19,6 +19,7 @@ class TestLoginForm:
         assert not form.is_valid()
         assert 'password' in form.errors
 
+@pytest.mark.django_db
 class TestRegistrationForm:
     def test_valid_data(self):
 

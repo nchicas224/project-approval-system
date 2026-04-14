@@ -29,7 +29,9 @@ def test_submit_request_post_creates_object(client, django_user_model):
     url = reverse('submit_request')
     response = client.post(url, {
         'title': 'Test Request',
-        'description': 'Test Description'
+        'description': 'Test Description',
+        'priority': 'low',
+
     })
 
     assert response.status_code == 302 #redirect
