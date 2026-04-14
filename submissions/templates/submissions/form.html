@@ -4,22 +4,43 @@
 
 <div class="max-w-2xl mx-auto mt-10 bg-white shadow-md rounded-lg p-8">
     <h1 class="max-w-2xl font-bold text-gray-900 mb-6">Submit Project Request</h1>
+    
+    {% if form.non_field_errors %}
+    <div class="mb-4 text-red-600 text-sm">
+        {% for error in form.non_field_errors %}
+            <p>{{ error }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     <form method="POST">
         {% csrf_token %}
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1">Title</label>
             {{ form.title }}
+            {% for error in form.title.errors %}
+                <p class="text-red-600 text-sm mt-1">{{ error }}</p>
+            {% endfor %}
             
         </div>
+
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
             {{ form.description }}
+            {% for error in form.description.errors %}
+                <p class="text-red-600 text-sm mt-1">{{ error }}</p>
+            {% endfor %}
         </div>
+
         <div class="mb-6">
             <label class="block text-sm font-medium text-gray-700 mb-1">Priority</label>
             {{ form.priority }}
+            {% for error in form.priority.errors %}
+                <p class="text-red-600 text-sm mt-1">{{ error }}</p>
+            {% endfor %}
         </div>
+        
         <div class="flex justify-end gap-3">
             <a href="/dashboard/" class="px-4 py-2 text-sm text-gray-600 border rounded hover:bg-gray-100">Cancel</a>
             <button type="submit" class="px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded">
