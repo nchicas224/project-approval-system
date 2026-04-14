@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Approvals - Project Approval System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+    <!-- NAVIGATION BAR -->
+    <nav class="bg-blue-500 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-8">
+                    <a href="#" class="text-white font-bold text-xl">ProjectManager</a>
+                    <a href="#" class="text-blue-100 hover:text-white text-sm">Home</a>
+                    <a href="#" class="text-blue-100 hover:text-white text-sm">Dashboard</a>
+                    <a href="#" class="text-blue-100 hover:text-white text-sm">Submit Project</a>
+                    <a href="#" class="text-blue-100 hover:text-white text-sm">Approvals</a>
+                    <a href="#" class="text-blue-100 hover:text-white text-sm">Manage Users</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-blue-200 text-sm">jsmith (manager)</span>
+                    <a href="#" class="bg-blue-400 hover:bg-indigo-400 text-white text-sm px-3 py-1.5 rounded">Logout</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- SUCCESS MESSAGE EXAMPLE -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 w-full">
+        <div class="mb-2 px-4 py-3 rounded text-sm bg-green-100 text-green-800">
+            "Build Internal Dashboard" has been approved.
+        </div>
+    </div>
+
+    <!-- PAGE CONTENT -->
+    <main class="flex-1">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+            <!-- Header Card -->
+            <div class="bg-white shadow-md rounded-lg p-6 mb-6">
+                <h1 class="text-2xl font-bold text-gray-900">Pending Approvals
+                    <span class="ml-2 text-sm font-medium bg-yellow-100 text-yellow-800 px-2 py-1 rounded">
+                        4
+                    </span>
+                </h1>
+            </div>
+
+            <!-- Table Card -->
+            <div class="bg-white shadow-md rounded-lg p-6">
+                <table class="w-full text-sm text-left text-gray-700">
+                    <thead class="text-xs uppercase text-gray-500 border-b">
+                        <tr>
+                            <th class="py-3 pr-4">Title</th>
+                            <th class="py-3 pr-4">Submitted By</th>
+                            <th class="py-3 pr-4">Priority</th>
+                            <th class="py-3 pr-4">Date</th>
+                            <th class="py-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Row 1 -->
+                        <tr class="border-b">
+                            <td class="py-3 pr-4 font-medium text-gray-900">Redesign Customer Portal</td>
+                            <td class="py-3 pr-4">alice</td>
+                            <td class="py-3 pr-4">
+                                <span class="px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-800">High</span>
+                            </td>
+                            <td class="py-3 pr-4">Apr 10, 2026</td>
+                            <td class="py-3 flex gap-2">
+                                <form>
+                                    <button type="button" class="px-3 py-1 text-xs bg-green-500 hover:bg-green-600 text-white font-semibold rounded">Approve</button>
+                                </form>
+                                <form>
+                                    <button type="button" class="px-3 py-1 text-xs bg-red-500 hover:bg-red-600 text-white font-semibold rounded">Deny</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <!-- Row 2 -->
+                        <tr class="border-b">
+                            <td class="py-3 pr-4 font-medium text-gray-900">Migrate Legacy Database</td>
+                            <td class="py-3 pr-4">bob</td>
+                            <td class="py-3 pr-4">
+                                <span class="px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-800">High</span>
+                            </td>
+                            <td class="py-3 pr-4">Apr 11, 2026</td>
+                            <td class="py-3 flex gap-2">
+                                <form>
+                                    <button type="button" class="px-3 py-1 text-xs bg-green-500 hover:bg-green-600 text-white font-semibold rounded">Approve</button>
+                                </form>
+                                <form>
+                                    <button type="button" class="px-3 py-1 text-xs bg-red-500 hover:bg-red-600 text-white font-semibold rounded">Deny</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <!-- Row 3 -->
+                        <tr class="border-b">
+                            <td class="py-3 pr-4 font-medium text-gray-900">Add Analytics Dashboard</td>
+                            <td class="py-3 pr-4">carol</td>
+                            <td class="py-3 pr-4">
+                                <span class="px-2 py-1 rounded text-xs font-medium bg-yellow-100 text-yellow-800">Medium</span>
+                            </td>
+                            <td class="py-3 pr-4">Apr 12, 2026</td>
+                            <td class="py-3 flex gap-2">
+                                <form>
+                                    <button type="button" class="px-3 py-1 text-xs bg-green-500 hover:bg-green-600 text-white font-semibold rounded">Approve</button>
+                                </form>
+                                <form>
+                                    <button type="button" class="px-3 py-1 text-xs bg-red-500 hover:bg-red-600 text-white font-semibold rounded">Deny</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <!-- Row 4 -->
+                        <tr>
+                            <td class="py-3 pr-4 font-medium text-gray-900">Update Email Notification Templates</td>
+                            <td class="py-3 pr-4">dave</td>
+                            <td class="py-3 pr-4">
+                                <span class="px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">Low</span>
+                            </td>
+                            <td class="py-3 pr-4">Apr 13, 2026</td>
+                            <td class="py-3 flex gap-2">
+                                <form>
+                                    <button type="button" class="px-3 py-1 text-xs bg-green-500 hover:bg-green-600 text-white font-semibold rounded">Approve</button>
+                                </form>
+                                <form>
+                                    <button type="button" class="px-3 py-1 text-xs bg-red-500 hover:bg-red-600 text-white font-semibold rounded">Deny</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-gray-800 text-gray-400 text-sm py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p>Project Approval System &mdash; CMSC 490 Group Project</p>
+        </div>
+    </footer>
+
+</body>
+</html>

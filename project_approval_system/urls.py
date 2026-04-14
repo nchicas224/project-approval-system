@@ -33,8 +33,10 @@ urlpatterns = [
     path('', include('accounts.urls')),
 
     # Submissions (urls related to Project Requests)
-    path('submissions/', include('submissions.urls'))
-    
+    path('submissions/', include('submissions.urls')),
+
+    # Approvals (urls related to Project Approvals)
+    path('approvals/', include('approvals.urls'))
 ]
 
 handler404 = 'project_approval_system.views.error_404'

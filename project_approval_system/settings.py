@@ -39,7 +39,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'submissions.apps.SubmissionsConfig',
     'accounts.apps.AccountsConfig',
-    'dashboard.apps.DashboardConfig'
+    'dashboard.apps.DashboardConfig',
+    'approvals'
 ]
 
 MIDDLEWARE = [
