@@ -1,7 +1,9 @@
+from django.db import IntegrityError
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
-from django.http import HttpRequest, HttpResponse
+from django.contrib import messages
+from django.http import HttpRequest
 from .models import UserProfile
 from .forms import *
 
@@ -9,21 +11,32 @@ from .forms import *
 
 # Handle user login
 def login_view(request: HttpRequest) -> HttpRequest:
+    
     if request.method == "POST":
         form = LoginForm(request.POST)
+
         if form.is_valid():
-            user = authenticate(
-                request,
-                username=form.cleaned_data['username'],
-                password=form.cleaned_data['password'],
-            )
-            if user is not None:
-                login(request, user)
-                return redirect('/dashboard')
-            else:
-                form.add_error(None, 'Invalid credentials')
+
+            try:
+                user = authenticate(
+                    request,
+                    username=form.cleaned_data['username'],
+                    password=form.cleaned_data['password'],
+                )
+
+                if user is not None:
+                    login(request, user)
+                    return redirect('/dashboard')
+                
+                else:
+                    form.add_error(None, 'Invalid credentials')
+
+            except Exception:
+                messages.error(request, 'An unexpected error occurred. Please try again.')
+
     else:
         form = LoginForm()
+
     return render(request, 'login.html', {'form': form})
 
 
@@ -35,19 +48,27 @@ def register_view(request):
 
         if form.is_valid():
 
-            user = User.objects.create_user(
-                username=form.cleaned_data['username'],
-                email=form.cleaned_data['email'],
-                password=form.cleaned_data['password'],
-                first_name=form.cleaned_data['first_name'],
-                last_name=form.cleaned_data['last_name'],
-            )
+            try:
+                user = User.objects.create_user(
+                    username=form.cleaned_data['username'],
+                    email=form.cleaned_data['email'],
+                    password=form.cleaned_data['password'],
+                    first_name=form.cleaned_data['first_name'],
+                    last_name=form.cleaned_data['last_name'],
+                )
 
-            profile, _ = UserProfile.objects.get_or_create(user=user)
+                profile, _ = UserProfile.objects.get_or_create(user=user)
+                profile.phone = form.cleaned_data['phone']
+                profile.save()
+
+                return redirect('/login')
             
-            profile.phone = form.cleaned_data['phone']
-            profile.save()
-            return redirect('/login')
+            except IntegrityError:
+                form.add_error('username', 'This username is no longer available.')
+                
+            except Exception:
+                messages.error(request, 'An unexpected error occurred. Please try again.')
+        
     else:
         form = RegistrationForm()
 
