@@ -1,3 +1,5 @@
+from http.client import HTTPResponse
+
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -51,3 +53,6 @@ def handle_approval(request, pk):
     
     return redirect('/approvals/')
     
+@login_required
+def handle_open_projects(request):
+    return redirect('/approvals/')
