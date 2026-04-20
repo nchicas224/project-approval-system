@@ -42,7 +42,6 @@ def test_submit_request_post_creates_object(client, django_user_model):
     # Core behavior
     assert req.title == 'Test Request'
     assert req.created_by == user
-    assert req.assigned_to == user
 
     # Defensive checks
     assert req.status == 'pending'

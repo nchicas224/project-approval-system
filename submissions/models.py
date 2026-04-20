@@ -78,15 +78,6 @@ class ProjectRequest(models.Model):
         verbose_name='Project Task Details'
     )
 
-    # User instance is tied with FK. If user is deleted, request records persist by setting the FK to null.
-    assigned_to = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='assigned_requests'
-    )
-
     # DB index set to allow for objects.filter(priority)
     priority = models.CharField(
         max_length=10,
@@ -138,11 +129,7 @@ class ProjectRequest(models.Model):
             models.Index(
                 fields=['status', 'priority'],
                 name='req_status_priority_idx'
-            ),
-            models.Index(
-                fields=['assigned_to', 'status'],
-                name='req_assigned_to_status_idx'
-            ),
+            )
         ]
     
     def __str__(self):
