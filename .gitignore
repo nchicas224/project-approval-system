@@ -5,3 +5,4 @@ __pycache__/
 .env
 db.sqlite3
 project_approval_system/__pycache__/
+todo_list.md
