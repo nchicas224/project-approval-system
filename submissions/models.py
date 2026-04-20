@@ -103,8 +103,8 @@ class ProjectRequest(models.Model):
     project = models.ForeignKey(
         Project,
         on_delete=models.CASCADE,
-        null=False,
-        blank=False,
+        null=True,
+        blank=True,
         related_name='requests'
     )
 
@@ -133,7 +133,8 @@ class ProjectRequest(models.Model):
         ]
     
     def __str__(self):
-        return f"{self.title} ({self.project.title})"
+        project_title = self.project.title if self.project else 'No Project'
+        return f"{self.title} ({project_title})"
     
 class ProjectAssignment(models.Model):
 
