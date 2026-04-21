@@ -5,14 +5,14 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Count
 
-from submissions.models import ProjectRequest
+from submissions.models import Task
 
 # Create your views here.
 # Dashboard page (only accessible to logged-in users)
 @login_required
 def dashboard_view(request):
     try:
-        projects = ProjectRequest.objects.filter(created_by = request.user).values('title','status','priority','created_at')
+        projects = Task.objects.filter(created_by = request.user).values('title','status','priority','created_at')
         counts = {item['status']: item['count'] for item in projects.values('status').annotate(count=Count('status'))}
         context = {
             'projects': projects,

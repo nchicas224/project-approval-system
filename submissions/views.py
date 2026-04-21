@@ -1,24 +1,23 @@
 # submissions/views.py
 
-from django.db import IntegrityError
 from django.shortcuts import render,redirect
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.contrib import messages
 
-from .forms import ProjectRequestForm, ProjectCreationRequestForm
+from .forms import TaskForm, ProjectCreationRequestForm
 
 
 # Create your views here.
 @login_required
-def submit_request(request: HttpRequest) -> HttpResponse:
-    form = ProjectRequestForm(request.POST or None)
+def submit_task(request: HttpRequest) -> HttpResponse:
+    form = TaskForm(request.POST or None)
 
     if request.method == 'POST' and form.is_valid():
         try:
-            project_request = form.save(commit=False)
-            project_request.created_by = request.user
-            project_request.save()
+            task = form.save(commit=False)
+            task.created_by = request.user
+            task.save()
     
             messages.success(request, 'Task request submitted successfully!')
             return redirect('dashboard')

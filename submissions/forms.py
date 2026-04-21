@@ -2,12 +2,12 @@
 
 from django import forms
 from .models import (
-    ProjectRequest,
+    Task,
     Project,
     ProjectCreationRequest
 )
 
-class ProjectRequestForm(forms.ModelForm):
+class TaskForm(forms.ModelForm):
     project = forms.ModelChoiceField(
         queryset=Project.objects.filter(status='active', is_completed=False),
         empty_label='Select a project',
@@ -19,7 +19,7 @@ class ProjectRequestForm(forms.ModelForm):
     )
 
     class Meta:
-        model = ProjectRequest
+        model = Task
         fields = ['project', 'title', 'description', 'priority']
         widgets = {
             'title': forms.TextInput(attrs={'class': 'w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400'}),

@@ -3,7 +3,7 @@
 # URL routing for the accounts app
 from django.urls import path
 from .views import (
-    submit_request,
+    submit_task,
     submit_project_creation_request
 )
 
@@ -12,8 +12,8 @@ from .views import (
 urlpatterns = [
     path(
         'tasks/submit/',
-        submit_request,
-        name='submit_request'
+        submit_task,
+        name='submit_task'
     ),
     path(
         'projects/submit/',

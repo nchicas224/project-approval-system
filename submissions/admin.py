@@ -2,11 +2,11 @@
 
 from django.contrib import admin
 from django.contrib.admin import display
-from submissions.models import ProjectRequest
+from submissions.models import Task
 
 # Register your models here.
-@admin.register(ProjectRequest)
-class ProjectRequestAdmin(admin.ModelAdmin):
+@admin.register(Task)
+class TaskAdmin(admin.ModelAdmin):
     list_display = ('title', 'created_by', 'get_assigned_users', 'priority', 'status', 'created_at')
     list_filter = ('status', 'priority')
     search_fields = ('title', 'description', 'created_by__username')
@@ -14,8 +14,8 @@ class ProjectRequestAdmin(admin.ModelAdmin):
 
     @display(description="Assigned To")
     def get_assigned_users(self, obj):
-        '''Display users assigned to this request from ProjectRequestAssignment'''
+        '''Display users assigned to this request from TaskAssignment'''
         assignments = obj.assignments.all()
-        if not assignments:
+        if not assignments.exists():
             return 'Unassigned'
         return ','.join([f"{a.user.username} ({a.role})" for a in assignments])

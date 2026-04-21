@@ -1,10 +1,8 @@
-from http.client import HTTPResponse
-
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 
-from submissions.models import ProjectRequest
+from submissions.models import Task
 # Create your views here.
 
 def is_manager_or_admin(user):
@@ -17,7 +15,7 @@ def approvals_list(request):
         return redirect('/dashboard/')
 
     try:
-        projects = ProjectRequest.objects.filter(status ='pending').select_related('created_by').order_by('created_at')
+        projects = Task.objects.filter(status ='pending').select_related('created_by').order_by('created_at')
     
     except Exception:
         messages.error(request, 'Unable to load pending requests. Please try again later.')
@@ -35,19 +33,19 @@ def handle_approval(request, pk):
         return redirect('/approvals/')
     
     try:
-        project = get_object_or_404(ProjectRequest, pk=pk)
+        task = get_object_or_404(Task, pk=pk)
         action = request.POST.get('action')
 
         if action == 'approve':
-            project.status = 'approved'
-            messages.success(request, f'"{project.title}" has been approved.')
+            task.status = 'approved'
+            messages.success(request, f'"{task.title}" has been approved.')
         elif action == 'deny':
-            project.status = 'denied'
-            messages.error(request, f'"{project.title}" has been denied.')
+            task.status = 'denied'
+            messages.error(request, f'"{task.title}" has been denied.')
         else:
             messages.error(request, 'Invalid action.')
             return redirect('/approvals/')
-        project.save()
+        task.save()
     except Exception:
         messages.error(request, 'An error occurred. Please try again.')
     

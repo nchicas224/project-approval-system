@@ -1,7 +1,7 @@
 import pytest
 from django.urls import reverse
 from django.contrib.auth.models import User
-from submissions.models import ProjectRequest
+from submissions.models import Task
 
 @pytest.mark.django_db
 class TestApprovalList:
@@ -22,13 +22,13 @@ class TestApprovalList:
 @pytest.mark.django_db
 class TestHandleApproval:
     def test_approve_changes_status(self, manager_client, user):
-        project = ProjectRequest.objects.create(title='Test', description='d', created_by=user)
-        manager_client.post(reverse('handle_approval', args=[project.pk]), {'action': 'approve'})
-        project.refresh_from_db()
-        assert project.status == 'approved'
+        task = Task.objects.create(title='Test', description='d', created_by=user)
+        manager_client.post(reverse('handle_approval', args=[task.pk]), {'action': 'approve'})
+        task.refresh_from_db()
+        assert task.status == 'approved'
 
     def test_deny_changes_status(self, manager_client, user):
-        project = ProjectRequest.objects.create(title='Test', description='d', created_by=user)
-        manager_client.post(reverse('handle_approval', args=[project.pk]), {'action': 'deny'})
-        project.refresh_from_db()
-        assert project.status == 'denied'
+        task = Task.objects.create(title='Test', description='d', created_by=user)
+        manager_client.post(reverse('handle_approval', args=[task.pk]), {'action': 'deny'})
+        task.refresh_from_db()
+        assert task.status == 'denied'
