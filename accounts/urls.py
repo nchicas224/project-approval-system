@@ -3,6 +3,7 @@
 # URL routing for the accounts app
 
 from django.urls import path
+
 from .views import login_view, register_view, logout_view
 
 # URL Patterns

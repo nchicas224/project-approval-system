@@ -1,0 +1,96 @@
+from django.http import Http404
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+
+from approvals.views import is_manager_or_admin
+from submissions.models import (
+    Project,
+    ProjectCreationRequest,
+    ProjectAssignment,
+)
+
+# Create your views here.
+@login_required
+def list_active_projects(request):
+    # Grab manager active and pending approval projects
+    if is_manager_or_admin(request.user):
+        managed_projects = Project.objects.filter(
+            assignments__user=request.user,
+            assignments__role=request.user.userprofile.role,
+            status='active',
+        ).distinct()
+
+        pending_project_requests = ProjectCreationRequest.objects.filter(
+            status='pending'
+        )
+
+        context = {
+            'projects': managed_projects,
+            'pending_project_requests': pending_project_requests,
+            'is_manager_view': True
+        }
+    else:
+        active_projects = Project.objects.filter(
+            assignments__user=request.user,
+        ).distinct()
+
+        context = {
+            'projects': active_projects,
+            'pending_project_requests': [],
+            'is_manager_view': False,
+        }
+    
+    return render(request, 'projects/project_list.html', context)
+
+
+@login_required
+def manage_project_users(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+
+    is_project_manager = ProjectAssignment.objects.filter(
+        project=project,
+        user=request.user,
+        role='manager',
+    ).exists()
+
+    if not (is_manager_or_admin(request.user) and is_project_manager):
+        messages.error(request, 'You do not have permission to manage users for this project.')
+        return redirect('active_projects')
+    
+    # Pylint may throw a warning for assignments; safe to ignore.
+    assignments = project.assignments.select_related('user', 'assigned_by').order_by('role', 'user__username')
+
+    context = {
+        'project': project,
+        'assignments': assignments
+    }
+
+    return render(request, 'projects/manage_project_users.html', context)
+
+@login_required
+def get_project_details(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+
+    has_project_access = ProjectAssignment.objects.filter(
+        project=project,
+        user=request.user,
+    ).exists()
+
+    if not has_project_access and not is_manager_or_admin(request.user):
+        messages.error(request, 'You do not have permission to view this project.')
+        return redirect('active_projects')
+    
+    tasks = project.tasks.select_related('created_by').order_by('-updated_at')
+
+    context = {
+        'project': project,
+        'tasks': tasks,
+        'is_project_manager': ProjectAssignment.objects.filter(
+            project=project,
+            user=request.user,
+            role='manager'
+        ).exists()
+    }
+
+    return render(request, 'projects/project_details.html', context)

@@ -105,7 +105,6 @@ class ProjectCreationRequest(models.Model):
     )
 
     class Meta:
-        unique_together = ['approved_project', 'requested_by']
         ordering = ["-created_at"]
 
     def __str__(self):

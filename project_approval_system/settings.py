@@ -40,7 +40,8 @@ INSTALLED_APPS = [
     'submissions.apps.SubmissionsConfig',
     'accounts.apps.AccountsConfig',
     'dashboard.apps.DashboardConfig',
-    'approvals'
+    'approvals',
+    'projects.apps.ProjectsConfig'
 ]
 
 MIDDLEWARE = [
