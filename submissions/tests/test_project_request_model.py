@@ -5,9 +5,94 @@ from django.db import IntegrityError
 from submissions.models import (
     Project,
     ProjectAssignment,
+    ProjectCreationRequest,
     ProjectRequest,
     ProjectRequestAssignment
 )
+
+@pytest.mark.django_db
+class TestProjectCreationRequest:
+    def test_create_project_creation_request_uses_expected_defaults(self):
+        user = User.objects.create_user(username="requester", password="pass")
+
+        creation_request = ProjectCreationRequest.objects.create(
+            title="Build New Workshop",
+            description="Request approval for a new workshop project.",
+            requested_by=user,
+        )
+
+        assert creation_request.title == "Build New Workshop"
+        assert creation_request.description == "Request approval for a new workshop project."
+        assert creation_request.status == "pending"
+        assert creation_request.requested_by == user
+        assert creation_request.reviewed_by is None
+        assert creation_request.reviewed_at is None
+        assert creation_request.approved_project is None
+
+    def test_project_creation_request_str_includes_title_and_status(self):
+        user = User.objects.create_user(username="requester", password="pass")
+
+        creation_request = ProjectCreationRequest.objects.create(
+            title="Build New Workshop",
+            description="Request approval for a new workshop project.",
+            requested_by=user,
+        )
+
+        assert str(creation_request) == "Build New Workshop (pending)"
+
+    def test_project_creation_request_can_link_to_approved_project(self):
+        requester = User.objects.create_user(username="requester", password="pass")
+        manager = User.objects.create_user(username="manager", password="pass")
+
+        project = Project.objects.create(
+            title="Build New Workshop",
+            description="Approved workshop project.",
+            created_by=manager,
+        )
+
+        creation_request = ProjectCreationRequest.objects.create(
+            title="Build New Workshop",
+            description="Request approval for a new workshop project.",
+            requested_by=requester,
+            reviewed_by=manager,
+            approved_project=project,
+            status="approved",
+        )
+
+        assert creation_request.approved_project == project
+        assert creation_request.reviewed_by == manager
+        assert creation_request.status == "approved"
+        
+        linked_request = ProjectCreationRequest.objects.get(approved_project=project)
+        assert linked_request == creation_request
+
+    def test_project_creation_request_one_to_one_allows_only_one_request_per_project(self):
+        requester = User.objects.create_user(username="requester", password="pass")
+        manager = User.objects.create_user(username="manager", password="pass")
+
+        project = Project.objects.create(
+            title="Build New Workshop",
+            description="Approved workshop project.",
+            created_by=manager,
+        )
+
+        ProjectCreationRequest.objects.create(
+            title="Original Request",
+            description="First request.",
+            requested_by=requester,
+            approved_project=project,
+            status="approved",
+        )
+
+        with pytest.raises(IntegrityError):
+            ProjectCreationRequest.objects.create(
+                title="Duplicate Request",
+                description="Second request pointing to the same project.",
+                requested_by=requester,
+                approved_project=project,
+                status="approved",
+            )
+
 
 @pytest.mark.django_db
 class TestProject:

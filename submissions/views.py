@@ -5,7 +5,6 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.contrib import messages
 
-from submissions.models import ProjectRequest
 from .forms import ProjectRequestForm
 
 
@@ -17,12 +16,11 @@ def submit_request(request: HttpRequest) -> HttpResponse:
     if request.method == 'POST' and form.is_valid():
         try:
 
-            project = form.save(commit=False)
-            project.created_by = request.user
-            project.save()
+            project_request = form.save(commit=False)
+            project_request.created_by = request.user
+            project_request.save()
     
-            messages.success(request, 'Project request submitted successfully!')
-
+            messages.success(request, 'Task request submitted successfully!')
             return redirect('dashboard')
         
         except Exception:
