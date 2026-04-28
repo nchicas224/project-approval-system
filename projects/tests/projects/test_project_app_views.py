@@ -53,6 +53,36 @@ class TestProjectAppViews:
         assert response.status_code == 200
         assert assigned_project in response.context["projects"]
         assert unassigned_project not in response.context["projects"]
+    
+    def test_users_can_see_assigned_managers_on_their_assigned_projects(self, logged_in, user, manager):
+        assigned_project = Project.objects.create(
+            title="User Project",
+            description="A project assigned to the user.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=assigned_project,
+            user=user,
+            role="user",
+            assigned_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=assigned_project,
+            user=manager,
+            role='manager',
+            assigned_by=manager
+        )
+
+        response = logged_in.get(reverse("active_projects"))
+        project_from_context = response.context['projects'][0]
+        manager_users = [
+            assignment.user
+            for assignment in project_from_context.manager_assignments
+        ]
+
+        assert response.status_code == 200
+        assert assigned_project in response.context["projects"]
+        assert manager in manager_users
 
     def test_anonymous_users_are_redirected_to_login(self, client):
         response = client.get(reverse("active_projects"))
@@ -146,3 +176,4 @@ class TestProjectAppViews:
 
         assert response.status_code == 302
         assert response.url == reverse("active_projects")
+

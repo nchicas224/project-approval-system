@@ -66,13 +66,13 @@ def submit_project_creation_request(request):
                         created_by=request.user,
                     )
 
+                    assign_project_manager(project, request.user)
+
                     project_creation_request.approved_project = project
                     project_creation_request.reviewed_by = request.user
                     project_creation_request.reviewed_at = timezone.now()
                     project_creation_request.status = 'approved'
                     project_creation_request.save()
-
-                    
 
                 messages.success(request, 'Project successfully created!')
             else:

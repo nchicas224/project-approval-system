@@ -14,33 +14,40 @@ from submissions.models import (
 # Create your views here.
 @login_required
 def list_active_projects(request):
-    # Grab manager active and pending approval projects
+    # Construct queryset for Managers assigned to projects 
+    manager_assignments = ProjectAssignment.objects.filter(
+            role='manager'
+        ).select_related('user')
+    
     if is_manager_or_admin(request.user):
         is_admin = request.user.userprofile.role == 'admin'
 
         if is_admin:
-            projects = Project.objects.filter(status='active')
+            projects = Project.objects.filter(status='active').prefetch_related(
+                Prefetch(
+                    'assignments',
+                    queryset=manager_assignments,
+                    to_attr='manager_assignments',
+                )
+            )
         else:
             projects = Project.objects.filter(
                 assignments__user=request.user,
                 assignments__role=request.user.userprofile.role,
                 status='active',
+            ).prefetch_related(
+                Prefetch(
+                    'assignments',
+                    queryset=manager_assignments,
+                    to_attr='manager_assignments',
+                )
             ).distinct()
-
-        pending_project_requests = ProjectCreationRequest.objects.filter(
-            status='pending'
-        )
-
+        
         context = {
             'projects': projects,
-            'pending_project_requests': pending_project_requests,
-            'is_manager_view': True
+             'is_manager_view': True
         }
     else:
-        manager_assignments = ProjectAssignment.objects.filter(
-            role='manager'
-        ).select_related('user')
-
         active_projects = Project.objects.filter(
             assignments__user=request.user,
         ).prefetch_related(
@@ -53,8 +60,7 @@ def list_active_projects(request):
 
         context = {
             'projects': active_projects,
-            'pending_project_requests': [],
-            'is_manager_view': False,
+             'is_manager_view': False,
         }
     
     return render(request, 'projects/project_list.html', context)
