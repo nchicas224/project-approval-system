@@ -2,6 +2,7 @@ from django.http import Http404
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db.models import Prefetch
 
 from approvals.views import is_manager_or_admin
 from submissions.models import (
@@ -36,8 +37,18 @@ def list_active_projects(request):
             'is_manager_view': True
         }
     else:
+        manager_assignments = ProjectAssignment.objects.filter(
+            role='manager'
+        ).select_related('user')
+
         active_projects = Project.objects.filter(
             assignments__user=request.user,
+        ).prefetch_related(
+            Prefetch(
+                'assignments',
+                queryset=manager_assignments,
+                to_attr='manager_assignments',
+            )
         ).distinct()
 
         context = {

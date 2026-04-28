@@ -39,7 +39,16 @@
                         {% if user.is_authenticated %}
                             <a href="/dashboard/" class="text-blue-100 hover:text-white text-sm">Dashboard</a>
                             <a href="{% url 'active_projects' %}" class="text-blue-100 hover:text-white text-sm">Projects</a>
-                            
+
+                            <!-- Links visible to managers and admins-->
+                            <a href="{% url 'project_approvals_list' %}" class="text-blue-100 hover:text-white text-sm">
+                                {% if user.userprofile.role == 'admin' or user.userprofile.role == 'manager' %}
+                                Pending Projects
+                                {% else %}
+                                My Project Requests
+                                {% endif %}
+                            </a>
+
                             <!-- Links only visible to admins-->
                             {% if user.userprofile.role == 'admin' %}
                                 <a href="/admin/" class="text-blue-100 hover:text-white text-sm">Admin Tools</a>
