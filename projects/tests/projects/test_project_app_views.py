@@ -2,7 +2,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.urls import reverse
 
-from submissions.models import Project, ProjectAssignment
+from submissions.models import Project, ProjectAssignment, Task
 
 @pytest.mark.django_db
 class TestProjectAppViews:
@@ -177,3 +177,45 @@ class TestProjectAppViews:
         assert response.status_code == 302
         assert response.url == reverse("active_projects")
 
+    def test_assigned_users_can_view_task_details(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="Assigned Project",
+            description="A project assigned to the user.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Inventory Tools",
+            description="Count and organize tools.",
+            created_by=user,
+        )
+
+        response = logged_in.get(reverse("get_task_details", args=[project.pk, task.pk]))
+
+        assert response.status_code == 200
+        assert response.context["project"] == project
+        assert response.context["task"] == task
+        assert b"Inventory Tools" in response.content
+
+    def test_users_cannot_view_task_details_for_unassigned_projects(self, logged_in, manager):
+        project = Project.objects.create(
+            title="Private Project",
+            description="A project the user is not assigned to.",
+            created_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Private Task",
+            description="This should not be visible.",
+            created_by=manager,
+        )
+
+        response = logged_in.get(reverse("get_task_details", args=[project.pk, task.pk]))
+
+        assert response.status_code == 302
+        assert response.url == reverse("active_projects")

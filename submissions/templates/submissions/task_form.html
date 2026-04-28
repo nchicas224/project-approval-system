@@ -13,16 +13,10 @@
     </div>
     {% endif %}
 
+    <label class="block text-sm font-medium text-gray-700 mb-3">Project: {{ project.title }}</label>
+
     <form method="POST">
         {% csrf_token %}
-
-         <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Project</label>
-            {{ form.project }}
-            {% for error in form.project.errors %}
-                <p class="text-red-600 text-sm mt-1">{{ error }}</p>
-            {% endfor %}
-        </div>
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-1">Title</label>
@@ -50,7 +44,7 @@
         </div>
         
         <div class="flex justify-end gap-3">
-            <a href="/dashboard/" class="px-4 py-2 text-sm text-gray-600 border rounded hover:bg-gray-100">Cancel</a>
+            <a href="{% url 'get_project_details' project.pk %}" class="px-4 py-2 text-sm text-gray-600 border rounded hover:bg-gray-100">Cancel</a>
             <button type="submit" class="px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded">
                 Submit Task
             </button>

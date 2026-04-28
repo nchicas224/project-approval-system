@@ -1,6 +1,6 @@
 # submissions/views.py
 
-from django.shortcuts import render,redirect
+from django.shortcuts import render,redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.contrib import messages
@@ -15,21 +15,27 @@ from .forms import TaskForm, ProjectCreationRequestForm
 # Create your views here.
 @login_required
 def submit_task(request: HttpRequest, project_id) -> HttpResponse:
+    project = get_object_or_404(Project, pk=project_id)
+    
     form = TaskForm(request.POST or None)
 
     if request.method == 'POST' and form.is_valid():
         try:
             task = form.save(commit=False)
+            task.project = project
             task.created_by = request.user
             task.save()
     
             messages.success(request, 'Task request submitted successfully!')
-            return redirect('dashboard')
+            return redirect('get_project_details', project_id=project.pk)
         
         except Exception:
             messages.error(request, 'There was an error submitting your request. Please try again.')
     
-    return render(request, 'submissions/task_form.html', {'form': form})
+    return render(request, 'submissions/task_form.html', {
+        'form': form,
+        'project': project
+        })
 
 
 def assign_project_manager(project, user):

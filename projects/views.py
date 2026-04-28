@@ -9,6 +9,7 @@ from submissions.models import (
     Project,
     ProjectCreationRequest,
     ProjectAssignment,
+    Task,
 )
 
 # Create your views here.
@@ -120,3 +121,37 @@ def get_project_details(request, project_id):
     }
 
     return render(request, 'projects/project_details.html', context)
+
+
+@login_required
+def get_task_details(request, project_id, task_id):
+    project = get_object_or_404(Project, pk=project_id)
+
+    has_project_access = ProjectAssignment.objects.filter(
+        project=project,
+        user=request.user,
+    ).exists()
+
+    is_admin = request.user.userprofile.role == 'admin'
+
+    if not (has_project_access or is_admin):
+        messages.error(request, 'You do not have permission to view this task.')
+        return redirect('active_projects')
+
+    task = get_object_or_404(
+        Task.objects.select_related('project', 'created_by'),
+        pk=task_id,
+        project=project,
+    )
+
+    context = {
+        'project': project,
+        'task': task,
+        'is_project_manager': ProjectAssignment.objects.filter(
+            project=project,
+            user=request.user,
+            role='manager',
+        ).exists()
+    }
+
+    return render(request, 'projects/task_details.html', context)

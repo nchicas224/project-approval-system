@@ -23,7 +23,7 @@
             <thead class="text-xs uppercase text-gray-500 border-b">
                 <tr>
                     <th class="py-3 pr-4">Title</th>
-                    <th class="py-3 pr-4">Assigned To</th>
+                    <th class="py-3 pr-4">Submitted By</th>
                     <th class="py-3 pr-4">Priority</th>
                     <th class="py-3 pr-4">Status</th>
                     <th class="py-3 pr-4">Date</th>
@@ -37,16 +37,19 @@
                     <td class="py-3 pr-4 font-medium text-gray-900">{{ task.title }}</td>
                     <td class="py-3 pr-4">{{ task.created_by.username }}</td>
                     <td class="py-3 pr-4">
-                        {% for assignment in task.manager_assignments %}
-                            {{ assignment.user.username }}{% if not forloop.last %}, {% endif %}
-                        {% empty %}
-                            Unassigned
-                        {% endfor %}
+                        <span class="px-2 py-1 rounded text-xs font-medium
+                            {% if task.priority == 'high' %} bg-red-100 text-red-800
+                            {% elif task.priority == 'medium' %} bg-yellow-100 text-yellow-800
+                            {% else %} bg-blue-100 text-blue-800
+                            {% endif %}">
+                            {{ task.priority }}
+                        </span>
                     </td>
                     <td class="py-3 pr-4">
                         <span class="px-2 py-1 rounded text-xs font-medium
-                            {% if task.status == 'active' %} bg-yellow-100 text-yellow-800
-                            {% elif task.status == 'completed' %} bg-green-100 text-green-800
+                            {% if task.status == 'pending' %} bg-yellow-100 text-yellow-800
+                            {% elif task.status == 'approved' %} bg-green-100 text-green-800
+                            {% elif task.status == 'denied' %} bg-red-100 text-red-800
                             {% else %} bg-blue-100 text-blue-800
                             {% endif %}">
                             {{ task.status }}
@@ -55,14 +58,7 @@
                     <td class="py-3 pr-4">{{ task.created_at|date:"m/d/y"}}</td>
                     <td class="py-3 pr-4">{{ task.created_at|time:"g:i A"}}</td>
                     <td class="py-3 flex gap-2">
-                        {% if is_manager_view %}
-                        <a href="{% url 'manage_task_users' task.pk %}">
-                            <button class="py-1 px-3 bg-blue-500 hover:bg-blue-600 text-xs font-semibold text-white rounded">
-                                Manage Users
-                            </button>
-                        </a>
-                        {% endif %}
-                        <a href="{% url 'get_task_details' task.pk %}">
+                        <a href="{% url 'get_task_details' project.pk task.pk %}">
                             <button class="py-1 px-3 bg-green-500 hover:bg-green-600 text-xs font-semibold text-white rounded">
                                 View Details
                             </button>
