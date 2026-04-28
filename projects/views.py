@@ -15,18 +15,23 @@ from submissions.models import (
 def list_active_projects(request):
     # Grab manager active and pending approval projects
     if is_manager_or_admin(request.user):
-        managed_projects = Project.objects.filter(
-            assignments__user=request.user,
-            assignments__role=request.user.userprofile.role,
-            status='active',
-        ).distinct()
+        is_admin = request.user.userprofile.role == 'admin'
+
+        if is_admin:
+            projects = Project.objects.filter(status='active')
+        else:
+            projects = Project.objects.filter(
+                assignments__user=request.user,
+                assignments__role=request.user.userprofile.role,
+                status='active',
+            ).distinct()
 
         pending_project_requests = ProjectCreationRequest.objects.filter(
             status='pending'
         )
 
         context = {
-            'projects': managed_projects,
+            'projects': projects,
             'pending_project_requests': pending_project_requests,
             'is_manager_view': True
         }
@@ -43,7 +48,6 @@ def list_active_projects(request):
     
     return render(request, 'projects/project_list.html', context)
 
-
 @login_required
 def manage_project_users(request, project_id):
     project = get_object_or_404(Project, pk=project_id)
@@ -54,7 +58,9 @@ def manage_project_users(request, project_id):
         role='manager',
     ).exists()
 
-    if not (is_manager_or_admin(request.user) and is_project_manager):
+    is_admin = request.user.userprofile.role == 'admin'
+
+    if not (is_admin or is_project_manager):
         messages.error(request, 'You do not have permission to manage users for this project.')
         return redirect('active_projects')
     

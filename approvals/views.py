@@ -1,28 +1,112 @@
+
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db import transaction
+from django.utils import timezone
 
-from submissions.models import Task
+from submissions.models import (
+    Task,
+    ProjectCreationRequest,
+    Project,
+    ProjectAssignment
+)
 # Create your views here.
 
 def is_manager_or_admin(user):
     return user.userprofile.role in ('manager', 'admin')
 
+def project_creation_requests():
+    return ProjectCreationRequest.objects.select_related(
+        'requested_by',
+        'reviewed_by',
+    ).order_by('created_at')
+
+def get_pending_project_requests_for(user):
+    requests = project_creation_requests().filter(
+        status='pending',
+        approved_project__isnull=True,
+    )
+
+    if is_manager_or_admin(user):
+        return requests
+    
+    return requests.filter(requested_by=user)
+
+def get_denied_project_requests_for(user):
+    requests = project_creation_requests().filter(
+        status='denied',
+        approved_project__isnull=True,
+    )
+
+    if is_manager_or_admin(user):
+        return requests
+    
+    return requests.filter(requested_by=user)
+
 @login_required
-def approvals_list(request):
-    if not is_manager_or_admin(request.user):
-        messages.error(request, 'You do not have permission to view approvals.')
-        return redirect('/dashboard/')
-
-    try:
-        projects = Task.objects.filter(status ='pending').select_related('created_by').order_by('created_at')
+def project_approvals_list(request):
+    context = {
+        'pending_projects': get_pending_project_requests_for(request.user),
+        'denied_projects': get_denied_project_requests_for(request.user),
+    }
     
-    except Exception:
-        messages.error(request, 'Unable to load pending requests. Please try again later.')
-        projects = []
-    
-    return render(request, 'approvals_list.html', {'projects': projects})
+    return render(request, 'project_approvals_list.html', context)
 
+def update_project_creation_status(request, project_request, action):
+    if project_request.status != "pending" or project_request.approved_project_id is not None:
+        messages.error(request, "This project request has already been handled.")
+        return
+
+    if request.user.userprofile.role == 'admin':
+        messages.error(request, 'Unable to handle request: If you are an admin, please use the admin portal.')
+        return
+
+    if action == 'denied':
+        project_request.status = action
+        project_request.reviewed_by = request.user
+        project_request.reviewed_at = timezone.now()
+        project_request.save()
+        messages.success(request, f"Project({project_request.title}): denied!")
+        return
+    
+    if action == 'approved':
+        with transaction.atomic():
+            project = Project.objects.create(
+                title=project_request.title,
+                description=project_request.description,
+                created_by=project_request.requested_by,
+            )
+
+            # Manager assignment
+            ProjectAssignment.objects.get_or_create(
+                project=project,
+                user=request.user,
+                defaults={
+                    'role': 'manager',
+                    'assigned_by': request.user
+                }
+            )
+
+            # User assignment
+            if project.created_by != request.user:
+                ProjectAssignment.objects.get_or_create(
+                    project=project,
+                    user=project.created_by,
+                    defaults={
+                        'role':'user',
+                        'assigned_by':request.user
+                    }
+                )
+
+            project_request.status = action
+            project_request.approved_project = project
+            project_request.reviewed_by = request.user
+            project_request.reviewed_at = timezone.now()
+            project_request.save()
+            messages.success(request, f"Project({project_request.title}): approved!")
+        return
+    
 @login_required
 def handle_approval(request, pk):
     if not is_manager_or_admin(request.user):
@@ -33,24 +117,12 @@ def handle_approval(request, pk):
         return redirect('/approvals/')
     
     try:
-        task = get_object_or_404(Task, pk=pk)
+        project_request = get_object_or_404(ProjectCreationRequest, pk=pk)
         action = request.POST.get('action')
 
-        if action == 'approve':
-            task.status = 'approved'
-            messages.success(request, f'"{task.title}" has been approved.')
-        elif action == 'deny':
-            task.status = 'denied'
-            messages.error(request, f'"{task.title}" has been denied.')
-        else:
-            messages.error(request, 'Invalid action.')
-            return redirect('/approvals/')
-        task.save()
+        update_project_creation_status(request, project_request, action)
     except Exception:
         messages.error(request, 'An error occurred. Please try again.')
     
     return redirect('/approvals/')
     
-@login_required
-def handle_open_projects(request):
-    return redirect('/approvals/')

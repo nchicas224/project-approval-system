@@ -47,14 +47,14 @@
                     <td class="py-3 flex gap-2">
                         <form method="POST" action="{% url 'handle_approval' project.pk %}">
                             {% csrf_token %}
-                            <input type="hidden" name="action" value="approve">
+                            <input type="hidden" name="action" value="approved">
                             <button type="submit" class="py-1 px-3 bg-green-500 hover:bg-green-600 text-xs font-semibold text-white rounded">
                                 Approve
                             </button>
                         </form>
                         <form method="POST" action="{% url 'handle_approval' project.pk %}">
                             {% csrf_token %}
-                            <input type="hidden" name="action" value="deny">
+                            <input type="hidden" name="action" value="denied">
                             <button class="py-1 px-3 bg-red-500 hover:bg-red-600 text-xs font-semibold text-white rounded">
                                 Deny
                             </button>

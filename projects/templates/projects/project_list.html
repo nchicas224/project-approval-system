@@ -11,8 +11,8 @@
                 {{ projects|length }}
             </span>
         </h1>
-        <a href="{% url 'handle_open_projects'%}" class="px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded">
-            View Open Projects
+        <a href="{% url 'handle_pending_projects'%}" class="px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded">
+            View Pending Projects
         </a>
     </div>
 
@@ -45,11 +45,13 @@
                     <td class="py-3 pr-4">{{ project.created_at|date:"m/d/y"}}</td>
                     <td class="py-3 pr-4">{{ project.created_at|time:"g:i A"}}</td>
                     <td class="py-3 flex gap-2">
+                        {% if is_manager_view %}
                         <a href="{% url 'manage_project_users' project.pk %}">
                             <button class="py-1 px-3 bg-blue-500 hover:bg-blue-600 text-xs font-semibold text-white rounded">
                                 Manage Users
                             </button>
                         </a>
+                        {% endif %}
                         <a href="{% url 'get_project_details' project.pk %}">
                             <button class="py-1 px-3 bg-green-500 hover:bg-green-600 text-xs font-semibold text-white rounded">
                                 View Details
