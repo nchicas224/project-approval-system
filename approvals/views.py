@@ -114,7 +114,7 @@ def handle_approval(request, pk):
         return redirect('/dashboard/')
     
     if request.method != 'POST':
-        return redirect('/approvals/')
+        return redirect('project_approvals_list')
     
     try:
         project_request = get_object_or_404(ProjectCreationRequest, pk=pk)
@@ -124,5 +124,5 @@ def handle_approval(request, pk):
     except Exception:
         messages.error(request, 'An error occurred. Please try again.')
     
-    return redirect('/approvals/')
+    return redirect('project_approvals_list')
     

@@ -11,7 +11,7 @@
                 {{ projects|length }}
             </span>
         </h1>
-        <a href="{% url 'handle_pending_projects'%}" class="px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded">
+        <a href="{% url 'project_approvals_list'%}" class="px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded">
             View Pending Projects
         </a>
     </div>
@@ -62,8 +62,8 @@
 
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="py-8 text-center text-gray-400">
-                        No active projects found. Check the 'Open Projects' tab to pick one up or create your own by going to 'Request a Project'
+                    <td colspan="6" class="py-8 text-center text-gray-400">
+                        No active projects found. Check the pending projects page or create your own by going to 'Request a Project'
                     </td> 
                 </tr>
 

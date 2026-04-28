@@ -1,72 +1,107 @@
 {% extends "base.html" %}
 
-{% block title %}Approvals List{% endblock %}
+{% block title %}Project Approvals{% endblock %}
 
 {% block content %}
 
 <div class="max-w-7xl mx-auto px-p sm:px-6 lg:px-8 py-8">
     <div class="bg-white shadow-md p-6 rounded-large mb-6 flex items-center justify-between">
-        <h1 class="text-2xl font-bold text-gray-900">Pending Approvals
+        <h1 class="text-2xl font-bold text-gray-900">Project Approval Requests
             <span class="ml-2 text-sm font-medium bg-yellow-100 text-yellow-800 px-2 py-1 rounded">
-                {{ projects|length }}
+                {{ pending_projects|length }}
             </span>
         </h1>
-        <a href="{% url 'handle_open_projects'%}" class="px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded">
-            View Open Projects
+        <a href="{% url 'active_projects' %}" class="px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded">
+            Active Projects
         </a>
     </div>
 
     <div class="bg-white shadow-md p-6 rounded-large mb-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Pending Requests</h2>
         <table class="w-full text-sm text-left text-gray-700">
             <thead class="text-xs uppercase text-gray-500 border-b">
                 <tr>
                     <th class="py-3 pr-4">Title</th>
-                    <th class="py-3 pr-4">Submitted By</th>
-                    <th class="py-3 pr-4">Priority</th>
+                    <th class="py-3 pr-4">Requested By</th>
+                    <th class="py-3 pr-4">Status</th>
                     <th class="py-3 pr-4">Date</th>
                     <th class="py-3 pr-4">Time</th>
                     <th class="py-3">Actions</th>
                 </tr>
             </thead>
             <tbody>
-                {% for project in projects %}
+                {% for project_request in pending_projects %}
                 <tr class="border-b last:border-0">
-                    <td class="py-3 pr-4 font-medium text-gray-900">{{ project.title }}</td>
-                    <td class="py-3 pr-4">{{ project.created_by.username }}</td>
+                    <td class="py-3 pr-4 font-medium text-gray-900">{{ project_request.title }}</td>
+                    <td class="py-3 pr-4">{{ project_request.requested_by.username }}</td>
                     <td class="py-3 pr-4">
-                        <span class="px-2 py-1 rounded text-xs font-medium
-                            {% if project.priority == 'high' %} bg-red-100 text-red-800
-                            {% elif project.priority == 'medium' %} bg-yellow-100 text-yellow-800
-                            {% else %} bg-blue-100 text-blue-800
-                            {% endif %}">
-                            {{ project.priority }}
+                        <span class="px-2 py-1 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
+                            {{ project_request.status }}
                         </span>
                     </td>
-                    <td class="py-3 pr-4">{{ project.created_at|date:"m/d/y"}}</td>
-                    <td class="py-3 pr-4">{{ project.created_at|time:"g:i A"}}</td>
+                    <td class="py-3 pr-4">{{ project_request.created_at|date:"m/d/y" }}</td>
+                    <td class="py-3 pr-4">{{ project_request.created_at|time:"g:i A" }}</td>
                     <td class="py-3 flex gap-2">
-                        <form method="POST" action="{% url 'handle_approval' project.pk %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="approved">
-                            <button type="submit" class="py-1 px-3 bg-green-500 hover:bg-green-600 text-xs font-semibold text-white rounded">
-                                Approve
-                            </button>
-                        </form>
-                        <form method="POST" action="{% url 'handle_approval' project.pk %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="denied">
-                            <button class="py-1 px-3 bg-red-500 hover:bg-red-600 text-xs font-semibold text-white rounded">
-                                Deny
-                            </button>
-                        </form> 
+                        {% if user.userprofile.role == 'manager' %}
+                            <form method="POST" action="{% url 'handle_approval' project_request.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="approved">
+                                <button type="submit" class="py-1 px-3 bg-green-500 hover:bg-green-600 text-xs font-semibold text-white rounded">
+                                    Approve
+                                </button>
+                            </form>
+                            <form method="POST" action="{% url 'handle_approval' project_request.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="denied">
+                                <button type="submit" class="py-1 px-3 bg-red-500 hover:bg-red-600 text-xs font-semibold text-white rounded">
+                                    Deny
+                                </button>
+                            </form>
+                        {% else %}
+                            <span class="text-xs text-gray-400">No actions available</span>
+                        {% endif %}
                     </td>
                 </tr>
-
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="py-8 text-center text-gray-400">No pending approvals.</td> 
+                    <td colspan="6" class="py-8 text-center text-gray-400">No pending project requests.</td>
                 </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
+    <div class="bg-white shadow-md p-6 rounded-large mb-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Denied Requests</h2>
+        <table class="w-full text-sm text-left text-gray-700">
+            <thead class="text-xs uppercase text-gray-500 border-b">
+                <tr>
+                    <th class="py-3 pr-4">Title</th>
+                    <th class="py-3 pr-4">Requested By</th>
+                    <th class="py-3 pr-4">Reviewed By</th>
+                    <th class="py-3 pr-4">Status</th>
+                    <th class="py-3 pr-4">Reviewed Date</th>
+                    <th class="py-3 pr-4">Reviewed Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for project_request in denied_projects %}
+                <tr class="border-b last:border-0">
+                    <td class="py-3 pr-4 font-medium text-gray-900">{{ project_request.title }}</td>
+                    <td class="py-3 pr-4">{{ project_request.requested_by.username }}</td>
+                    <td class="py-3 pr-4">{{ project_request.reviewed_by.username }}</td>
+                    <td class="py-3 pr-4">
+                        <span class="px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-800">
+                            {{ project_request.status }}
+                        </span>
+                    </td>
+                    <td class="py-3 pr-4">{{ project_request.reviewed_at|date:"m/d/y" }}</td>
+                    <td class="py-3 pr-4">{{ project_request.reviewed_at|time:"g:i A" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="py-8 text-center text-gray-400">No denied project requests.</td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
