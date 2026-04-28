@@ -102,7 +102,7 @@ def get_project_details(request, project_id):
 
     is_admin = request.user.userprofile.role == 'admin'
 
-    # Allow assigned users/managers to view their projects; admins can view any project. If not, redirect.
+    # Allow assigned users/managers to view their project tasks; admins can view any project task. If not, redirect.
     if not (has_project_access or is_admin):
         messages.error(request, 'You do not have permission to view this project.')
         return redirect('active_projects')

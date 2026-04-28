@@ -14,7 +14,7 @@ from .forms import TaskForm, ProjectCreationRequestForm
 
 # Create your views here.
 @login_required
-def submit_task(request: HttpRequest) -> HttpResponse:
+def submit_task(request: HttpRequest, project_id) -> HttpResponse:
     form = TaskForm(request.POST or None)
 
     if request.method == 'POST' and form.is_valid():

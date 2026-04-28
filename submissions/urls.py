@@ -11,7 +11,7 @@ from .views import (
 
 urlpatterns = [
     path(
-        'tasks/submit/',
+        'projects/<int:project_id>/tasks/submit/',
         submit_task,
         name='submit_task'
     ),
