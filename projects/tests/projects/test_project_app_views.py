@@ -72,6 +72,41 @@ class TestProjectAppViews:
         assert response.status_code == 302
         assert response.url == reverse("active_projects")
 
+    def test_unassigned_managers_cannot_view_project_details(self, manager_client, manager):
+        project = Project.objects.create(
+            title='Unassigned Project',
+            description='A project this manager is not assigned to',
+            created_by=manager
+        )
+
+        response = manager_client.get(reverse("get_project_details", args=[project.pk]))
+
+        assert response.status_code == 302
+        assert response.url == reverse("active_projects")
+
+    def test_admins_can_view_unassigned_project_details(self, manager, client):
+        admin = User.objects.create_user(
+            username='admin',
+            password='admin123'
+        )
+
+        admin.userprofile.role = 'admin'
+        admin.userprofile.save()
+        client.force_login(admin)
+
+        project = Project.objects.create(
+            title='Project to assigned',
+            description='Admin should be able to view this project.',
+            created_by=manager
+        )
+
+        response = client.get(reverse("get_project_details", args=[project.pk]))
+        
+        assert response.status_code == 200
+        assert response.context['project'] == project
+
+
+
     def test_project_managers_can_access_manage_users_page(self, manager_client, manager):
         project = Project.objects.create(
             title="Managed Project",

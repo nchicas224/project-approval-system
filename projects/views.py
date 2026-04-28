@@ -77,7 +77,10 @@ def get_project_details(request, project_id):
         user=request.user,
     ).exists()
 
-    if not has_project_access and not is_manager_or_admin(request.user):
+    is_admin = request.user.userprofile.role == 'admin'
+
+    # Allow assigned users/managers to view their projects; admins can view any project. If not, redirect.
+    if not (has_project_access or is_admin):
         messages.error(request, 'You do not have permission to view this project.')
         return redirect('active_projects')
     
