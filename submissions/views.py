@@ -31,6 +31,22 @@ def submit_task(request: HttpRequest) -> HttpResponse:
     
     return render(request, 'submissions/task_form.html', {'form': form})
 
+
+def assign_project_manager(project, user):
+    assignment, _ = ProjectAssignment.objects.get_or_create(
+        project=project,
+        user=user,
+        defaults={
+            'role': 'manager',
+            'assigned_by': user
+        },
+    )
+
+    if assignment.role != 'manager':
+        assignment.role = 'manager'
+        assignment.assigned_by = user
+        assignment.save()
+
 @login_required
 def submit_project_creation_request(request):
     form = ProjectCreationRequestForm(request.POST or None)
@@ -56,19 +72,7 @@ def submit_project_creation_request(request):
                     project_creation_request.status = 'approved'
                     project_creation_request.save()
 
-                    assignment, _ = ProjectAssignment.objects.get_or_create(
-                        project=project,
-                        user=request.user,
-                        defaults={
-                            'role': role,
-                            'assigned_by': request.user
-                        },
-                    )
-
-                    if assignment.role != 'manager':
-                        assignment.role = 'manager'
-                        assignment.assigned_by = request.user
-                        assignment.save()
+                    
 
                 messages.success(request, 'Project successfully created!')
             else:
