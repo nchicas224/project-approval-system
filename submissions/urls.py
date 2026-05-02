@@ -2,6 +2,8 @@
 
 # URL routing for the accounts app
 from django.urls import path
+
+from projects.views import submit_task_action
 from .views import (
     submit_task,
     submit_project_creation_request

@@ -12,6 +12,24 @@ from submissions.models import (
     Task,
 )
 
+def is_project_manager(user, project):
+    project_id = project.pk if isinstance(project, Project) else project
+    return ProjectAssignment.objects.filter(
+        project_id=project_id,
+        user=user,
+        role='manager'
+    ).exists()
+
+def has_project_access(user, project):
+    project_id = project.pk if isinstance(project, Project) else project
+    return ProjectAssignment.objects.filter(
+        project_id=project_id,
+        user=user
+    ).exists()
+
+def is_admin(user):
+    return user.userprofile.role == 'admin'
+
 # Create your views here.
 @login_required
 def list_active_projects(request):
@@ -70,15 +88,7 @@ def list_active_projects(request):
 def manage_project_users(request, project_id):
     project = get_object_or_404(Project, pk=project_id)
 
-    is_project_manager = ProjectAssignment.objects.filter(
-        project=project,
-        user=request.user,
-        role='manager',
-    ).exists()
-
-    is_admin = request.user.userprofile.role == 'admin'
-
-    if not (is_admin or is_project_manager):
+    if not (is_admin(request.user) or is_project_manager(request.user, project)):
         messages.error(request, 'You do not have permission to manage users for this project.')
         return redirect('active_projects')
     
@@ -96,15 +106,8 @@ def manage_project_users(request, project_id):
 def get_project_details(request, project_id):
     project = get_object_or_404(Project, pk=project_id)
 
-    has_project_access = ProjectAssignment.objects.filter(
-        project=project,
-        user=request.user,
-    ).exists()
-
-    is_admin = request.user.userprofile.role == 'admin'
-
     # Allow assigned users/managers to view their project tasks; admins can view any project task. If not, redirect.
-    if not (has_project_access or is_admin):
+    if not (has_project_access(request.user, project) or is_admin(request.user)):
         messages.error(request, 'You do not have permission to view this project.')
         return redirect('active_projects')
     
@@ -127,14 +130,7 @@ def get_project_details(request, project_id):
 def get_task_details(request, project_id, task_id):
     project = get_object_or_404(Project, pk=project_id)
 
-    has_project_access = ProjectAssignment.objects.filter(
-        project=project,
-        user=request.user,
-    ).exists()
-
-    is_admin = request.user.userprofile.role == 'admin'
-
-    if not (has_project_access or is_admin):
+    if not (has_project_access(request.user, project) or is_admin(request.user)):
         messages.error(request, 'You do not have permission to view this task.')
         return redirect('active_projects')
 
@@ -155,3 +151,32 @@ def get_task_details(request, project_id, task_id):
     }
 
     return render(request, 'projects/task_details.html', context)
+
+@login_required
+def submit_task_action(request, project_id, task_id):
+
+    if request.method != 'POST':
+        return redirect('get_project_details', project_id=project_id)
+
+    project = get_object_or_404(Project, pk=project_id)
+    task = get_object_or_404(Task, pk=task_id, project=project)
+
+    if not (is_admin(request.user) or is_project_manager(request.user, project)):
+        messages.error(request, 'You do not have permission to manage this task.')
+        return redirect('get_task_details', project_id=project.pk, task_id=task_id)
+    
+    if task.status != 'pending':
+        messages.error(request, 'This task has already been reviewed.')
+        return redirect('get_task_details', project_id=project.pk, task_id=task_id)
+
+    action = request.POST.get('action')
+
+    if action not in ('approved', 'denied'):
+        messages.error(request, 'Invalid action.')
+        return redirect('get_task_details', project_id=project.pk, task_id=task_id)
+    
+    task.status = action
+    task.save()
+    
+    messages.success(request,f'"{task.title}" has been {action}.')
+    return redirect('get_task_details', project_id=project.pk, task_id=task_id)

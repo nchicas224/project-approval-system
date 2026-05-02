@@ -91,3 +91,4 @@ def submit_project_creation_request(request):
             messages.error(request, 'There was an error submitting your Project Request. Please try again.')
 
     return render(request, 'submissions/project_creation_form.html', {'form': form})
+
