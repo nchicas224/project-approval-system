@@ -1,4 +1,5 @@
 from django.http import Http404
+from django.contrib.auth.models import User
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -98,13 +99,95 @@ def manage_project_users(request, project_id):
     
     # Pylint may throw a warning for assignments; safe to ignore.
     assignments = project.assignments.select_related('user', 'assigned_by').order_by('role', 'user__username')
+    assigned_user_ids = assignments.values_list('user_id', flat=True)
+    available_users = User.objects.exclude(
+        id__in=assigned_user_ids
+    ).order_by('username')
 
     context = {
         'project': project,
-        'assignments': assignments
+        'assignments': assignments,
+        'available_users': available_users,
     }
 
     return render(request, 'projects/manage_project_users.html', context)
+
+
+@login_required
+def assign_project_user(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+
+    if not (is_admin(request.user) or is_project_manager(request.user, project)):
+        messages.error(request, 'You do not have permission to manage users for this project.')
+        return redirect('active_projects')
+
+    if request.method != 'POST':
+        return redirect('manage_project_users', project_id=project.pk)
+
+    user_id = request.POST.get('user_id')
+    role = request.POST.get('role', 'user')
+
+    if role not in ('manager', 'user'):
+        messages.error(request, 'Invalid project role.')
+        return redirect('manage_project_users', project_id=project.pk)
+
+    user_to_assign = get_object_or_404(User, pk=user_id)
+
+    assignment, created = ProjectAssignment.objects.get_or_create(
+        project=project,
+        user=user_to_assign,
+        defaults={
+            'role': role,
+            'assigned_by': request.user,
+        },
+    )
+
+    if not created and assignment.role != role:
+        assignment.role = role
+        assignment.assigned_by = request.user
+        assignment.save()
+
+    messages.success(request, f'{user_to_assign.username} has been assigned to {project.title}.')
+    return redirect('manage_project_users', project_id=project.pk)
+
+
+@login_required
+def unassign_project_user(request, project_id, assignment_id):
+    project = get_object_or_404(Project, pk=project_id)
+    assignment = get_object_or_404(ProjectAssignment, pk=assignment_id, project=project)
+
+    if not (is_admin(request.user) or is_project_manager(request.user, project)):
+        messages.error(request, 'You do not have permission to manage users for this project.')
+        return redirect('active_projects')
+
+    if request.method != 'POST':
+        return redirect('manage_project_users', project_id=project.pk)
+
+    if assignment.role == 'manager':
+        manager_count = ProjectAssignment.objects.filter(
+            project=project,
+            role='manager',
+        ).count()
+
+        if manager_count <= 1:
+            messages.error(request, 'A project must have at least one manager.')
+            return redirect('manage_project_users', project_id=project.pk)
+
+    has_incomplete_approved_tasks = project.tasks.filter(
+        created_by=assignment.user,
+        status='approved',
+        is_completed=False,
+    ).exists()
+
+    if has_incomplete_approved_tasks:
+        messages.error(request, 'Users with incomplete approved tasks cannot be removed from this project.')
+        return redirect('manage_project_users', project_id=project.pk)
+
+    username = assignment.user.username
+    assignment.delete()
+
+    messages.success(request, f'{username} has been removed from {project.title}.')
+    return redirect('manage_project_users', project_id=project.pk)
 
 @login_required
 def get_project_details(request, project_id):

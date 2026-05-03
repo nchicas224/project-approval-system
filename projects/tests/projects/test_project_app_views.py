@@ -211,6 +211,240 @@ class TestProjectAppViews:
         assert response.status_code == 302
         assert response.url == reverse("active_projects")
 
+    def test_project_manager_can_assign_user_to_project(self, manager_client, manager):
+        member = User.objects.create_user(username="member", password="password123")
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+
+        response = manager_client.post(
+            reverse("assign_project_user", args=[project.pk]),
+            {
+                "user_id": member.pk,
+                "role": "user",
+            },
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("manage_project_users", args=[project.pk])
+        assert ProjectAssignment.objects.filter(
+            project=project,
+            user=member,
+            role="user",
+            assigned_by=manager,
+        ).exists()
+
+    def test_project_manager_can_promote_existing_assignment_to_manager(self, manager_client, manager):
+        member = User.objects.create_user(username="member", password="password123")
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        assignment = ProjectAssignment.objects.create(
+            project=project,
+            user=member,
+            role="user",
+            assigned_by=manager,
+        )
+
+        response = manager_client.post(
+            reverse("assign_project_user", args=[project.pk]),
+            {
+                "user_id": member.pk,
+                "role": "manager",
+            },
+        )
+        assignment.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("manage_project_users", args=[project.pk])
+        assert assignment.role == "manager"
+        assert assignment.assigned_by == manager
+
+    def test_project_manager_cannot_assign_invalid_role(self, manager_client, manager):
+        member = User.objects.create_user(username="member", password="password123")
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+
+        response = manager_client.post(
+            reverse("assign_project_user", args=[project.pk]),
+            {
+                "user_id": member.pk,
+                "role": "admin",
+            },
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("manage_project_users", args=[project.pk])
+        assert ProjectAssignment.objects.filter(project=project, user=member).exists() is False
+
+    def test_non_project_manager_cannot_assign_user_to_project(self, manager_client, manager):
+        other_manager = User.objects.create_user(username="othermanager3", password="password123")
+        other_manager.userprofile.role = "manager"
+        other_manager.userprofile.save()
+        member = User.objects.create_user(username="member", password="password123")
+        project = Project.objects.create(
+            title="Other Manager Project",
+            description="A project managed by someone else.",
+            created_by=other_manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=other_manager,
+            role="manager",
+            assigned_by=other_manager,
+        )
+
+        response = manager_client.post(
+            reverse("assign_project_user", args=[project.pk]),
+            {
+                "user_id": member.pk,
+                "role": "user",
+            },
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("active_projects")
+        assert ProjectAssignment.objects.filter(project=project, user=member).exists() is False
+
+    def test_project_manager_can_unassign_user_from_project(self, manager_client, manager):
+        member = User.objects.create_user(username="member", password="password123")
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        assignment = ProjectAssignment.objects.create(
+            project=project,
+            user=member,
+            role="user",
+            assigned_by=manager,
+        )
+
+        response = manager_client.post(
+            reverse("unassign_project_user", args=[project.pk, assignment.pk])
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("manage_project_users", args=[project.pk])
+        assert ProjectAssignment.objects.filter(pk=assignment.pk).exists() is False
+
+    def test_project_manager_cannot_unassign_user_with_incomplete_approved_tasks(self, manager_client, manager):
+        member = User.objects.create_user(username="member", password="password123")
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        assignment = ProjectAssignment.objects.create(
+            project=project,
+            user=member,
+            role="user",
+            assigned_by=manager,
+        )
+        Task.objects.create(
+            project=project,
+            title="Incomplete Approved Task",
+            description="This task should block removal.",
+            created_by=member,
+            status="approved",
+            is_completed=False,
+        )
+
+        response = manager_client.post(
+            reverse("unassign_project_user", args=[project.pk, assignment.pk])
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("manage_project_users", args=[project.pk])
+        assert ProjectAssignment.objects.filter(pk=assignment.pk).exists()
+
+    def test_project_manager_cannot_unassign_last_project_manager(self, manager_client, manager):
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        assignment = ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+
+        response = manager_client.post(
+            reverse("unassign_project_user", args=[project.pk, assignment.pk])
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("manage_project_users", args=[project.pk])
+        assert ProjectAssignment.objects.filter(pk=assignment.pk).exists()
+
+    def test_admin_can_assign_user_to_project(self, client, manager):
+        admin = User.objects.create_user(username="admin", password="password123")
+        admin.userprofile.role = "admin"
+        admin.userprofile.save()
+        member = User.objects.create_user(username="member", password="password123")
+        project = Project.objects.create(
+            title="Admin Managed Project",
+            description="Admins can manage assignments.",
+            created_by=manager,
+        )
+        client.force_login(admin)
+
+        response = client.post(
+            reverse("assign_project_user", args=[project.pk]),
+            {
+                "user_id": member.pk,
+                "role": "user",
+            },
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("manage_project_users", args=[project.pk])
+        assert ProjectAssignment.objects.filter(
+            project=project,
+            user=member,
+            role="user",
+            assigned_by=admin,
+        ).exists()
+
     def test_assigned_users_can_view_task_details(self, logged_in, user, manager):
         project = Project.objects.create(
             title="Assigned Project",

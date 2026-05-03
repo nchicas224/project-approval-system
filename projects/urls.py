@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    assign_project_user,
     list_active_projects,
     manage_project_users,
     get_project_details,
@@ -8,6 +9,7 @@ from .views import (
     mark_project_complete,
     mark_task_complete,
     submit_task_action,
+    unassign_project_user,
 )
 
 urlpatterns = [
@@ -17,6 +19,16 @@ urlpatterns = [
         '<int:project_id>/users/',
         manage_project_users,
         name='manage_project_users'
+        ),
+    path(
+        '<int:project_id>/users/assign/',
+        assign_project_user,
+        name='assign_project_user'
+        ),
+    path(
+        '<int:project_id>/users/<int:assignment_id>/unassign/',
+        unassign_project_user,
+        name='unassign_project_user'
         ),
     path(
         '<int:project_id>/details/',
