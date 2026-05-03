@@ -27,8 +27,8 @@ class TestProjectAppViews:
         response = manager_client.get(reverse("active_projects"))
 
         assert response.status_code == 200
-        assert assigned_project in response.context["projects"]
-        assert unassigned_project not in response.context["projects"]
+        assert assigned_project in response.context["active_projects"]
+        assert unassigned_project not in response.context["active_projects"]
 
     def test_users_can_see_their_assigned_projects(self, logged_in, user, manager):
         assigned_project = Project.objects.create(
@@ -51,8 +51,8 @@ class TestProjectAppViews:
         response = logged_in.get(reverse("active_projects"))
 
         assert response.status_code == 200
-        assert assigned_project in response.context["projects"]
-        assert unassigned_project not in response.context["projects"]
+        assert assigned_project in response.context["active_projects"]
+        assert unassigned_project not in response.context["active_projects"]
     
     def test_users_can_see_assigned_managers_on_their_assigned_projects(self, logged_in, user, manager):
         assigned_project = Project.objects.create(
@@ -74,15 +74,49 @@ class TestProjectAppViews:
         )
 
         response = logged_in.get(reverse("active_projects"))
-        project_from_context = response.context['projects'][0]
+        project_from_context = response.context['active_projects'][0]
         manager_users = [
             assignment.user
             for assignment in project_from_context.manager_assignments
         ]
 
         assert response.status_code == 200
-        assert assigned_project in response.context["projects"]
+        assert assigned_project in response.context["active_projects"]
         assert manager in manager_users
+
+    def test_users_can_see_their_completed_projects_separately(self, logged_in, user, manager):
+        active_project = Project.objects.create(
+            title="Active Project",
+            description="A project still in progress.",
+            created_by=manager,
+        )
+        completed_project = Project.objects.create(
+            title="Completed Project",
+            description="A project that has been completed.",
+            created_by=manager,
+            status="completed",
+            is_completed=True,
+        )
+        ProjectAssignment.objects.create(
+            project=active_project,
+            user=user,
+            role="user",
+            assigned_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=completed_project,
+            user=user,
+            role="user",
+            assigned_by=manager,
+        )
+
+        response = logged_in.get(reverse("active_projects"))
+
+        assert response.status_code == 200
+        assert active_project in response.context["active_projects"]
+        assert active_project not in response.context["completed_projects"]
+        assert completed_project in response.context["completed_projects"]
+        assert completed_project not in response.context["active_projects"]
 
     def test_anonymous_users_are_redirected_to_login(self, client):
         response = client.get(reverse("active_projects"))
@@ -423,3 +457,203 @@ class TestProjectAppViews:
         assert response.status_code == 302
         assert response.url == reverse("get_project_details", args=[project.pk])
         assert task.status == "pending"
+
+    def test_task_creator_can_mark_approved_task_complete(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="Assigned Project",
+            description="A project assigned to the user.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Complete Me",
+            description="An approved task.",
+            created_by=user,
+            status="approved",
+        )
+
+        response = logged_in.post(reverse("mark_task_complete", args=[project.pk, task.pk]))
+        task.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert task.is_completed is True
+
+    def test_non_creator_cannot_mark_task_complete(self, manager_client, user, manager):
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="User Task",
+            description="Only the creator should complete this.",
+            created_by=user,
+            status="approved",
+        )
+
+        response = manager_client.post(reverse("mark_task_complete", args=[project.pk, task.pk]))
+        task.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert task.is_completed is False
+
+    def test_creator_cannot_mark_unapproved_task_complete(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="Assigned Project",
+            description="A project assigned to the user.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Pending Task",
+            description="Pending tasks cannot be completed.",
+            created_by=user,
+            status="pending",
+        )
+
+        response = logged_in.post(reverse("mark_task_complete", args=[project.pk, task.pk]))
+        task.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert task.is_completed is False
+
+    def test_project_manager_can_complete_project_when_all_approved_tasks_are_complete(self, manager_client, manager, user):
+        project = Project.objects.create(
+            title="Ready Project",
+            description="All approved tasks are complete.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        Task.objects.create(
+            project=project,
+            title="Complete Approved Task",
+            description="Done.",
+            created_by=user,
+            status="approved",
+            is_completed=True,
+        )
+        Task.objects.create(
+            project=project,
+            title="Denied Task",
+            description="Denied tasks should not block completion.",
+            created_by=user,
+            status="denied",
+        )
+
+        response = manager_client.post(reverse("mark_project_complete", args=[project.pk]))
+        project.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("active_projects")
+        assert project.is_completed is True
+        assert project.status == "completed"
+
+    def test_project_manager_cannot_complete_project_with_incomplete_approved_tasks(self, manager_client, manager, user):
+        project = Project.objects.create(
+            title="Blocked Project",
+            description="Has incomplete approved work.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        Task.objects.create(
+            project=project,
+            title="Incomplete Approved Task",
+            description="Not done.",
+            created_by=user,
+            status="approved",
+            is_completed=False,
+        )
+
+        response = manager_client.post(reverse("mark_project_complete", args=[project.pk]))
+        project.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_project_details", args=[project.pk])
+        assert project.is_completed is False
+        assert project.status == "active"
+
+    def test_project_manager_cannot_complete_project_without_approved_tasks(self, manager_client, manager, user):
+        project = Project.objects.create(
+            title="No Approved Tasks Project",
+            description="Only pending work exists.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        Task.objects.create(
+            project=project,
+            title="Pending Task",
+            description="Pending work.",
+            created_by=user,
+            status="pending",
+        )
+
+        response = manager_client.post(reverse("mark_project_complete", args=[project.pk]))
+        project.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_project_details", args=[project.pk])
+        assert project.is_completed is False
+        assert project.status == "active"
+
+    def test_regular_user_cannot_complete_project(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="User Blocked Project",
+            description="A regular user cannot complete this.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            assigned_by=manager,
+        )
+        Task.objects.create(
+            project=project,
+            title="Complete Approved Task",
+            description="Done.",
+            created_by=user,
+            status="approved",
+            is_completed=True,
+        )
+
+        response = logged_in.post(reverse("mark_project_complete", args=[project.pk]))
+        project.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_project_details", args=[project.pk])
+        assert project.is_completed is False
+        assert project.status == "active"

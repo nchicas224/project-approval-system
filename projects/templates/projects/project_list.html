@@ -5,15 +5,18 @@
 {% block content %}
 
 <div class="max-w-7xl mx-auto px-p sm:px-6 lg:px-8 py-8">
-    <div class="bg-white shadow-md p-6 rounded-large mb-6 flex items-center justify-between">
-        <h1 class="text-2xl font-bold text-gray-900">Active Projects
-            <span class="ml-2 text-sm font-medium bg-yellow-100 text-yellow-800 px-2 py-1 rounded">
-                {{ projects|length }}
-            </span>
-        </h1>
+    <div class="bg-white shadow-md p-6 rounded-large mb-6">
+        <h1 class="text-2xl font-bold text-gray-900">Projects</h1>
     </div>
 
     <div class="bg-white shadow-md p-6 rounded-large mb-6">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-gray-900">Active Projects
+                <span class="ml-2 text-sm font-medium bg-yellow-100 text-yellow-800 px-2 py-1 rounded">
+                    {{ active_projects|length }}
+                </span>
+            </h2>
+        </div>
         <table class="w-full text-sm text-left text-gray-700">
             <thead class="text-xs uppercase text-gray-500 border-b">
                 <tr>
@@ -27,7 +30,7 @@
                 </tr>
             </thead>
             <tbody>
-                {% for project in projects %}
+                {% for project in active_projects %}
                 <tr class="border-b last:border-0">
                     <td class="py-3 pr-4 font-medium text-gray-900">{{ project.title }}</td>
                     <td class="py-3 pr-4">{{ project.created_by.username }}</td>
@@ -39,16 +42,12 @@
                         {% endfor %}
                     </td>
                     <td class="py-3 pr-4">
-                        <span class="px-2 py-1 rounded text-xs font-medium
-                            {% if project.status == 'active' %} bg-yellow-100 text-yellow-800
-                            {% elif project.status == 'completed' %} bg-green-100 text-green-800
-                            {% else %} bg-blue-100 text-blue-800
-                            {% endif %}">
+                        <span class="px-2 py-1 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
                             {{ project.status }}
                         </span>
                     </td>
-                    <td class="py-3 pr-4">{{ project.created_at|date:"m/d/y"}}</td>
-                    <td class="py-3 pr-4">{{ project.created_at|time:"g:i A"}}</td>
+                    <td class="py-3 pr-4">{{ project.created_at|date:"m/d/y" }}</td>
+                    <td class="py-3 pr-4">{{ project.created_at|time:"g:i A" }}</td>
                     <td class="py-3 flex gap-2">
                         {% if is_manager_view %}
                         <a href="{% url 'manage_project_users' project.pk %}">
@@ -61,17 +60,73 @@
                             <button class="py-1 px-3 bg-green-500 hover:bg-green-600 text-xs font-semibold text-white rounded">
                                 View Details
                             </button>
-                        </a> 
+                        </a>
                     </td>
                 </tr>
-
                 {% empty %}
                 <tr>
                     <td colspan="7" class="py-8 text-center text-gray-400">
                         No active projects found. Check the pending projects page or create your own by going to 'Request a Project'
-                    </td> 
+                    </td>
                 </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
+    <div class="bg-white shadow-md p-6 rounded-large mb-6">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-gray-900">Completed Projects
+                <span class="ml-2 text-sm font-medium bg-green-100 text-green-800 px-2 py-1 rounded">
+                    {{ completed_projects|length }}
+                </span>
+            </h2>
+        </div>
+        <table class="w-full text-sm text-left text-gray-700">
+            <thead class="text-xs uppercase text-gray-500 border-b">
+                <tr>
+                    <th class="py-3 pr-4">Title</th>
+                    <th class="py-3 pr-4">Submitted By</th>
+                    <th class="py-3 pr-4">Managed by</th>
+                    <th class="py-3 pr-4">Status</th>
+                    <th class="py-3 pr-4">Date</th>
+                    <th class="py-3 pr-4">Time</th>
+                    <th class="py-3">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for project in completed_projects %}
+                <tr class="border-b last:border-0">
+                    <td class="py-3 pr-4 font-medium text-gray-900">{{ project.title }}</td>
+                    <td class="py-3 pr-4">{{ project.created_by.username }}</td>
+                    <td class="py-3 pr-4">
+                        {% for assignment in project.manager_assignments %}
+                            {{ assignment.user.username }}{% if not forloop.last %}, {% endif %}
+                        {% empty %}
+                            Unassigned
+                        {% endfor %}
+                    </td>
+                    <td class="py-3 pr-4">
+                        <span class="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800">
+                            {{ project.status }}
+                        </span>
+                    </td>
+                    <td class="py-3 pr-4">{{ project.created_at|date:"m/d/y" }}</td>
+                    <td class="py-3 pr-4">{{ project.created_at|time:"g:i A" }}</td>
+                    <td class="py-3 flex gap-2">
+                        <a href="{% url 'get_project_details' project.pk %}">
+                            <button class="py-1 px-3 bg-green-500 hover:bg-green-600 text-xs font-semibold text-white rounded">
+                                View Details
+                            </button>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="py-8 text-center text-gray-400">
+                        No completed projects found.
+                    </td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>

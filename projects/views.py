@@ -37,49 +37,53 @@ def list_active_projects(request):
     manager_assignments = ProjectAssignment.objects.filter(
             role='manager'
         ).select_related('user')
+    manager_prefetch = Prefetch(
+        'assignments',
+        queryset=manager_assignments,
+        to_attr='manager_assignments',
+    )
     
     if is_manager_or_admin(request.user):
         is_admin = request.user.userprofile.role == 'admin'
 
         if is_admin:
-            projects = Project.objects.filter(status='active').prefetch_related(
-                Prefetch(
-                    'assignments',
-                    queryset=manager_assignments,
-                    to_attr='manager_assignments',
-                )
-            )
+            active_projects = Project.objects.filter(
+                status='active'
+            ).prefetch_related(manager_prefetch)
+            completed_projects = Project.objects.filter(
+                status='completed'
+            ).prefetch_related(manager_prefetch)
         else:
-            projects = Project.objects.filter(
+            active_projects = Project.objects.filter(
                 assignments__user=request.user,
                 assignments__role=request.user.userprofile.role,
                 status='active',
-            ).prefetch_related(
-                Prefetch(
-                    'assignments',
-                    queryset=manager_assignments,
-                    to_attr='manager_assignments',
-                )
-            ).distinct()
+            ).prefetch_related(manager_prefetch).distinct()
+            completed_projects = Project.objects.filter(
+                assignments__user=request.user,
+                assignments__role=request.user.userprofile.role,
+                status='completed',
+            ).prefetch_related(manager_prefetch).distinct()
         
         context = {
-            'projects': projects,
-             'is_manager_view': True
+            'active_projects': active_projects,
+            'completed_projects': completed_projects,
+            'is_manager_view': True,
         }
     else:
         active_projects = Project.objects.filter(
             assignments__user=request.user,
-        ).prefetch_related(
-            Prefetch(
-                'assignments',
-                queryset=manager_assignments,
-                to_attr='manager_assignments',
-            )
-        ).distinct()
+            status='active',
+        ).prefetch_related(manager_prefetch).distinct()
+        completed_projects = Project.objects.filter(
+            assignments__user=request.user,
+            status='completed',
+        ).prefetch_related(manager_prefetch).distinct()
 
         context = {
-            'projects': active_projects,
-             'is_manager_view': False,
+            'active_projects': active_projects,
+            'completed_projects': completed_projects,
+            'is_manager_view': False,
         }
     
     return render(request, 'projects/project_list.html', context)
@@ -116,6 +120,9 @@ def get_project_details(request, project_id):
     context = {
         'project': project,
         'tasks': tasks,
+        'pending_tasks': tasks.filter(status='pending'),
+        'approved_tasks': tasks.filter(status='approved'),
+        'denied_tasks': tasks.filter(status='denied'),
         'is_project_manager': ProjectAssignment.objects.filter(
             project=project,
             user=request.user,
@@ -180,3 +187,60 @@ def submit_task_action(request, project_id, task_id):
     
     messages.success(request,f'"{task.title}" has been {action}.')
     return redirect('get_task_details', project_id=project.pk, task_id=task_id)
+
+
+@login_required
+def mark_task_complete(request, project_id, task_id):
+    project = get_object_or_404(Project, pk=project_id)
+    task = get_object_or_404(Task, pk=task_id, project=project)
+
+    if request.method != 'POST':
+        return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
+
+    if task.created_by != request.user:
+        messages.error(request, 'Only the task creator can mark this task complete.')
+        return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
+
+    if task.status != 'approved':
+        messages.error(request, 'Only approved tasks can be marked complete.')
+        return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
+
+    task.is_completed = True
+    task.save()
+
+    messages.success(request, f'"{task.title}" has been marked complete.')
+    return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
+
+
+@login_required
+def mark_project_complete(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+
+    if request.method != 'POST':
+        return redirect('get_project_details', project_id=project.pk)
+
+    if not (is_admin(request.user) or is_project_manager(request.user, project)):
+        messages.error(request, 'You do not have permission to complete this project.')
+        return redirect('get_project_details', project_id=project.pk)
+
+    has_approved_tasks = project.tasks.filter(status='approved').exists()
+
+    if not has_approved_tasks:
+        messages.error(request, 'A project must have at least one approved task before it can be completed.')
+        return redirect('get_project_details', project_id=project.pk)
+
+    has_incomplete_approved_tasks = project.tasks.filter(
+        status='approved',
+        is_completed=False,
+    ).exists()
+
+    if has_incomplete_approved_tasks:
+        messages.error(request, 'All approved tasks must be completed before closing this project.')
+        return redirect('get_project_details', project_id=project.pk)
+
+    project.is_completed = True
+    project.status = 'completed'
+    project.save()
+
+    messages.success(request, f'"{project.title}" has been marked complete.')
+    return redirect('active_projects')

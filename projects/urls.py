@@ -5,7 +5,9 @@ from .views import (
     manage_project_users,
     get_project_details,
     get_task_details,
-    submit_task_action
+    mark_project_complete,
+    mark_task_complete,
+    submit_task_action,
 )
 
 urlpatterns = [
@@ -30,5 +32,15 @@ urlpatterns = [
         '<int:project_id>/tasks/<int:task_id>/action/',
         submit_task_action,
         name='submit_task_action'
+    ),
+    path(
+        '<int:project_id>/complete/',
+        mark_project_complete,
+        name='mark_project_complete'
+    ),
+    path(
+        '<int:project_id>/tasks/<int:task_id>/complete/',
+        mark_task_complete,
+        name='mark_task_complete'
     ),
 ]
