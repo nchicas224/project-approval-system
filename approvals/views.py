@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.utils import timezone
 
+from project_approval_system.analytics import log_event
 from submissions.models import (
     Task,
     ProjectCreationRequest,
@@ -54,10 +55,12 @@ def project_approvals_list(request):
     return render(request, 'project_approvals_list.html', context)
 
 def update_project_creation_status(request, project_request, action):
+    # Project creation requests are single-use; prevent duplicate project creation.
     if project_request.status != "pending" or project_request.approved_project_id is not None:
         messages.error(request, "This project request has already been handled.")
         return
 
+    # MVP rule: admins review project requests through Django admin, not this workflow.
     if request.user.userprofile.role == 'admin':
         messages.error(request, 'Unable to handle request: If you are an admin, please use the admin portal.')
         return
@@ -67,6 +70,12 @@ def update_project_creation_status(request, project_request, action):
         project_request.reviewed_by = request.user
         project_request.reviewed_at = timezone.now()
         project_request.save()
+        log_event(
+            'project_creation_request_denied',
+            request.user,
+            project_request_id=project_request.pk,
+            project_title=project_request.title,
+        )
         messages.success(request, f"Project({project_request.title}): denied!")
         return
     
@@ -104,6 +113,14 @@ def update_project_creation_status(request, project_request, action):
             project_request.reviewed_by = request.user
             project_request.reviewed_at = timezone.now()
             project_request.save()
+            log_event(
+                'project_creation_request_approved',
+                request.user,
+                project_request_id=project_request.pk,
+                project_id=project.pk,
+                project_title=project.title,
+                requested_by_id=project.created_by_id,
+            )
             messages.success(request, f"Project({project_request.title}): approved!")
         return
     

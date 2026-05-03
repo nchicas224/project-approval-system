@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.utils import timezone
 from django.db import transaction
 
+from project_approval_system.analytics import log_event
 from submissions.models import Project, ProjectAssignment
 
 from .forms import TaskForm, ProjectCreationRequestForm
@@ -25,6 +26,14 @@ def submit_task(request: HttpRequest, project_id) -> HttpResponse:
             task.project = project
             task.created_by = request.user
             task.save()
+            log_event(
+                'task_submitted',
+                request.user,
+                project_id=project.pk,
+                task_id=task.pk,
+                task_title=task.title,
+                priority=task.priority,
+            )
     
             messages.success(request, 'Task request submitted successfully!')
             return redirect('get_project_details', project_id=project.pk)
@@ -79,10 +88,23 @@ def submit_project_creation_request(request):
                     project_creation_request.reviewed_at = timezone.now()
                     project_creation_request.status = 'approved'
                     project_creation_request.save()
+                    log_event(
+                        'project_created_by_manager',
+                        request.user,
+                        project_id=project.pk,
+                        project_request_id=project_creation_request.pk,
+                        project_title=project.title,
+                    )
 
                 messages.success(request, 'Project successfully created!')
             else:
                 project_creation_request.save()
+                log_event(
+                    'project_creation_requested',
+                    request.user,
+                    project_request_id=project_creation_request.pk,
+                    project_title=project_creation_request.title,
+                )
                 messages.success(request, 'Project successfully requested!')
             
             return redirect('active_projects')

@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.db.models import Prefetch
 
 from approvals.views import is_manager_or_admin
+from project_approval_system.analytics import log_event
 from submissions.models import (
     Comment,
     Project,
@@ -35,7 +36,7 @@ def is_admin(user):
 # Create your views here.
 @login_required
 def list_active_projects(request):
-    # Construct queryset for Managers assigned to projects 
+    # Prefetch only manager assignments so the project list can render "Managed by" without N+1 queries.
     manager_assignments = ProjectAssignment.objects.filter(
             role='manager'
         ).select_related('user')
@@ -134,6 +135,7 @@ def assign_project_user(request, project_id):
 
     user_to_assign = get_object_or_404(User, pk=user_id)
 
+    # get_or_create keeps assignment idempotent and lets role changes update an existing row.
     assignment, created = ProjectAssignment.objects.get_or_create(
         project=project,
         user=user_to_assign,
@@ -148,6 +150,15 @@ def assign_project_user(request, project_id):
         assignment.assigned_by = request.user
         assignment.save()
 
+    log_event(
+        'project_user_assigned',
+        request.user,
+        project_id=project.pk,
+        assigned_user_id=user_to_assign.pk,
+        assigned_username=user_to_assign.username,
+        role=role,
+        created=created,
+    )
     messages.success(request, f'{user_to_assign.username} has been assigned to {project.title}.')
     return redirect('manage_project_users', project_id=project.pk)
 
@@ -164,6 +175,7 @@ def unassign_project_user(request, project_id, assignment_id):
     if request.method != 'POST':
         return redirect('manage_project_users', project_id=project.pk)
 
+    # A project must always retain at least one manager assignment.
     if assignment.role == 'manager':
         manager_count = ProjectAssignment.objects.filter(
             project=project,
@@ -174,6 +186,7 @@ def unassign_project_user(request, project_id, assignment_id):
             messages.error(request, 'A project must have at least one manager.')
             return redirect('manage_project_users', project_id=project.pk)
 
+    # Prevent removing the only person who can currently complete their approved work.
     has_incomplete_approved_tasks = project.tasks.filter(
         created_by=assignment.user,
         status='approved',
@@ -185,8 +198,18 @@ def unassign_project_user(request, project_id, assignment_id):
         return redirect('manage_project_users', project_id=project.pk)
 
     username = assignment.user.username
+    removed_user_id = assignment.user_id
+    removed_role = assignment.role
     assignment.delete()
 
+    log_event(
+        'project_user_unassigned',
+        request.user,
+        project_id=project.pk,
+        removed_user_id=removed_user_id,
+        removed_username=username,
+        removed_role=removed_role,
+    )
     messages.success(request, f'{username} has been removed from {project.title}.')
     return redirect('manage_project_users', project_id=project.pk)
 
@@ -265,12 +288,18 @@ def add_project_comment(request, project_id):
         messages.error(request, 'Comment cannot be empty.')
         return redirect('get_project_details', project_id=project.pk)
 
-    Comment.objects.create(
+    comment = Comment.objects.create(
         project=project,
         author=request.user,
         content=content,
     )
 
+    log_event(
+        'project_comment_added',
+        request.user,
+        project_id=project.pk,
+        comment_id=comment.pk,
+    )
     messages.success(request, 'Comment added.')
     return redirect('get_project_details', project_id=project.pk)
 
@@ -294,12 +323,19 @@ def add_task_comment(request, project_id, task_id):
         messages.error(request, 'Comment cannot be empty.')
         return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
 
-    Comment.objects.create(
+    comment = Comment.objects.create(
         task=task,
         author=request.user,
         content=content,
     )
 
+    log_event(
+        'task_comment_added',
+        request.user,
+        project_id=project.pk,
+        task_id=task.pk,
+        comment_id=comment.pk,
+    )
     messages.success(request, 'Comment added.')
     return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
 
@@ -316,6 +352,7 @@ def submit_task_action(request, project_id, task_id):
         messages.error(request, 'You do not have permission to manage this task.')
         return redirect('get_task_details', project_id=project.pk, task_id=task_id)
     
+    # Reviewed tasks are final for MVP and cannot be approved/denied again.
     if task.status != 'pending':
         messages.error(request, 'This task has already been reviewed.')
         return redirect('get_task_details', project_id=project.pk, task_id=task_id)
@@ -329,6 +366,14 @@ def submit_task_action(request, project_id, task_id):
     task.status = action
     task.save()
     
+    log_event(
+        'task_reviewed',
+        request.user,
+        project_id=project.pk,
+        task_id=task.pk,
+        task_title=task.title,
+        status=action,
+    )
     messages.success(request,f'"{task.title}" has been {action}.')
     return redirect('get_task_details', project_id=project.pk, task_id=task_id)
 
@@ -341,6 +386,7 @@ def mark_task_complete(request, project_id, task_id):
     if request.method != 'POST':
         return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
 
+    # Only the creator can mark their own approved task complete.
     if task.created_by != request.user:
         messages.error(request, 'Only the task creator can mark this task complete.')
         return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
@@ -352,6 +398,13 @@ def mark_task_complete(request, project_id, task_id):
     task.is_completed = True
     task.save()
 
+    log_event(
+        'task_completed',
+        request.user,
+        project_id=project.pk,
+        task_id=task.pk,
+        task_title=task.title,
+    )
     messages.success(request, f'"{task.title}" has been marked complete.')
     return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
 
@@ -367,6 +420,7 @@ def mark_project_complete(request, project_id):
         messages.error(request, 'You do not have permission to complete this project.')
         return redirect('get_project_details', project_id=project.pk)
 
+    # MVP completion rule: projects need approved work, and all approved work must be complete.
     has_approved_tasks = project.tasks.filter(status='approved').exists()
 
     if not has_approved_tasks:
@@ -386,5 +440,11 @@ def mark_project_complete(request, project_id):
     project.status = 'completed'
     project.save()
 
+    log_event(
+        'project_completed',
+        request.user,
+        project_id=project.pk,
+        project_title=project.title,
+    )
     messages.success(request, f'"{project.title}" has been marked complete.')
     return redirect('active_projects')
