@@ -219,3 +219,207 @@ class TestProjectAppViews:
 
         assert response.status_code == 302
         assert response.url == reverse("active_projects")
+
+    def test_project_manager_can_approve_pending_task(self, manager_client, manager, user):
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Approve Me",
+            description="A task awaiting approval.",
+            created_by=user,
+        )
+
+        response = manager_client.post(
+            reverse("submit_task_action", args=[project.pk, task.pk]),
+            {"action": "approved"},
+        )
+        task.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert task.status == "approved"
+
+    def test_project_manager_can_deny_pending_task(self, manager_client, manager, user):
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Deny Me",
+            description="A task awaiting denial.",
+            created_by=user,
+        )
+
+        response = manager_client.post(
+            reverse("submit_task_action", args=[project.pk, task.pk]),
+            {"action": "denied"},
+        )
+        task.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert task.status == "denied"
+
+    def test_regular_project_user_cannot_approve_or_deny_task(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="User Project",
+            description="A project assigned to a regular user.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            role="user",
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Protected Task",
+            description="Regular users should not approve this.",
+            created_by=user,
+        )
+
+        response = logged_in.post(
+            reverse("submit_task_action", args=[project.pk, task.pk]),
+            {"action": "approved"},
+        )
+        task.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert task.status == "pending"
+
+    def test_unassigned_manager_cannot_approve_or_deny_task(self, manager_client, manager):
+        other_manager = User.objects.create_user(username="othermanager2", password="password123")
+        other_manager.userprofile.role = "manager"
+        other_manager.userprofile.save()
+        project = Project.objects.create(
+            title="Other Manager Project",
+            description="A project managed by someone else.",
+            created_by=other_manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=other_manager,
+            role="manager",
+            assigned_by=other_manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Other Manager Task",
+            description="The logged-in manager should not manage this.",
+            created_by=manager,
+        )
+
+        response = manager_client.post(
+            reverse("submit_task_action", args=[project.pk, task.pk]),
+            {"action": "denied"},
+        )
+        task.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert task.status == "pending"
+
+    def test_already_reviewed_task_cannot_be_reviewed_again(self, manager_client, manager, user):
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Already Reviewed",
+            description="This task already has a final status.",
+            created_by=user,
+            status="approved",
+        )
+
+        response = manager_client.post(
+            reverse("submit_task_action", args=[project.pk, task.pk]),
+            {"action": "denied"},
+        )
+        task.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert task.status == "approved"
+
+    def test_invalid_task_action_does_not_change_status(self, manager_client, manager, user):
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Invalid Action Task",
+            description="This task should remain pending.",
+            created_by=user,
+        )
+
+        response = manager_client.post(
+            reverse("submit_task_action", args=[project.pk, task.pk]),
+            {"action": "maybe"},
+        )
+        task.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert task.status == "pending"
+
+    def test_get_task_action_redirects_without_changing_status(self, manager_client, manager, user):
+        project = Project.objects.create(
+            title="Managed Project",
+            description="A project managed by the logged-in manager.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=manager,
+            role="manager",
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Get Request Task",
+            description="GET should not approve or deny this task.",
+            created_by=user,
+        )
+
+        response = manager_client.get(reverse("submit_task_action", args=[project.pk, task.pk]))
+        task.refresh_from_db()
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_project_details", args=[project.pk])
+        assert task.status == "pending"
