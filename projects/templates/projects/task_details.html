@@ -95,8 +95,36 @@
             <p>Created: {{ task.created_at|date:"m/d/y" }} at {{ task.created_at|time:"g:i A" }}</p>
             <p>Updated: {{ task.updated_at|date:"m/d/y" }} at {{ task.updated_at|time:"g:i A" }}</p>
         </div>
+    </div>
 
-        
+    <div class="bg-white shadow-md p-6 rounded-large mb-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Task Comments</h2>
+        <form method="POST" action="{% url 'add_task_comment' project.pk task.pk %}" class="mb-6">
+            {% csrf_token %}
+            <label for="task-comment" class="block text-sm font-medium text-gray-700 mb-1">Add Comment</label>
+            <textarea id="task-comment" name="content" rows="3" required class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"></textarea>
+            <div class="mt-3 flex justify-end">
+                <button type="submit" class="px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded">
+                    Post Comment
+                </button>
+            </div>
+        </form>
+
+        <div class="space-y-4">
+            {% for comment in comments %}
+                <div class="border-t pt-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <p class="text-sm font-semibold text-gray-900">
+                            {% if comment.author %}{{ comment.author.username }}{% else %}Unknown{% endif %}
+                        </p>
+                        <p class="text-xs text-gray-500">{{ comment.created_at|date:"m/d/y" }} at {{ comment.created_at|time:"g:i A" }}</p>
+                    </div>
+                    <p class="text-sm text-gray-700 whitespace-pre-line">{{ comment.content }}</p>
+                </div>
+            {% empty %}
+                <p class="text-sm text-gray-400">No task comments yet.</p>
+            {% endfor %}
+        </div>
     </div>
 </div>
 

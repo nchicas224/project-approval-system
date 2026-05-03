@@ -1,6 +1,8 @@
 from django.urls import path
 
 from .views import (
+    add_project_comment,
+    add_task_comment,
     assign_project_user,
     list_active_projects,
     manage_project_users,
@@ -36,9 +38,19 @@ urlpatterns = [
         name='get_project_details'
         ),
     path(
+        '<int:project_id>/comments/add/',
+        add_project_comment,
+        name='add_project_comment'
+        ),
+    path(
         '<int:project_id>/tasks/<int:task_id>/details/',
         get_task_details,
         name='get_task_details'
+        ),
+    path(
+        '<int:project_id>/tasks/<int:task_id>/comments/add/',
+        add_task_comment,
+        name='add_task_comment'
         ),
     path(
         '<int:project_id>/tasks/<int:task_id>/action/',

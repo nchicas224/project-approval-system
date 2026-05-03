@@ -277,3 +277,40 @@ class TaskAssignment(models.Model):
         project = self.task.project if self.task.project else None
         project_title = project.title if project else "Unassigned to a Project"
         return f"{self.user.username} ({self.role}) - {self.task.title} ({project_title})"
+
+
+class Comment(models.Model):
+    content = models.TextField(blank=False, null=False)
+
+    author = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='comments',
+    )
+
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='comments',
+    )
+
+    task = models.ForeignKey(
+        Task,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='comments',
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        target = self.task.title if self.task else self.project.title if self.project else 'No target'
+        author = self.author.username if self.author else 'Unknown'
+        return f"{author} on {target}"

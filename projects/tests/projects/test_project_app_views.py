@@ -2,7 +2,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.urls import reverse
 
-from submissions.models import Project, ProjectAssignment, Task
+from submissions.models import Comment, Project, ProjectAssignment, Task
 
 @pytest.mark.django_db
 class TestProjectAppViews:
@@ -891,3 +891,197 @@ class TestProjectAppViews:
         assert response.url == reverse("get_project_details", args=[project.pk])
         assert project.is_completed is False
         assert project.status == "active"
+
+    def test_assigned_user_can_add_project_comment(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="Commented Project",
+            description="A project with comments.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            assigned_by=manager,
+        )
+
+        response = logged_in.post(
+            reverse("add_project_comment", args=[project.pk]),
+            {"content": "This project looks good."},
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_project_details", args=[project.pk])
+        assert Comment.objects.filter(
+            project=project,
+            task__isnull=True,
+            author=user,
+            content="This project looks good.",
+        ).exists()
+
+    def test_empty_project_comment_is_not_created(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="Commented Project",
+            description="A project with comments.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            assigned_by=manager,
+        )
+
+        response = logged_in.post(
+            reverse("add_project_comment", args=[project.pk]),
+            {"content": "   "},
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_project_details", args=[project.pk])
+        assert Comment.objects.count() == 0
+
+    def test_unassigned_user_cannot_add_project_comment(self, logged_in, manager):
+        project = Project.objects.create(
+            title="Private Project",
+            description="A project the user cannot access.",
+            created_by=manager,
+        )
+
+        response = logged_in.post(
+            reverse("add_project_comment", args=[project.pk]),
+            {"content": "I should not be here."},
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("active_projects")
+        assert Comment.objects.count() == 0
+
+    def test_project_details_displays_project_comments(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="Commented Project",
+            description="A project with comments.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            assigned_by=manager,
+        )
+        Comment.objects.create(
+            project=project,
+            author=manager,
+            content="Project-level note.",
+        )
+
+        response = logged_in.get(reverse("get_project_details", args=[project.pk]))
+
+        assert response.status_code == 200
+        assert b"Project-level note." in response.content
+
+    def test_assigned_user_can_add_task_comment(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="Commented Project",
+            description="A project with comments.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Commented Task",
+            description="A task with comments.",
+            created_by=user,
+        )
+
+        response = logged_in.post(
+            reverse("add_task_comment", args=[project.pk, task.pk]),
+            {"content": "Task-level note."},
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert Comment.objects.filter(
+            task=task,
+            project__isnull=True,
+            author=user,
+            content="Task-level note.",
+        ).exists()
+
+    def test_empty_task_comment_is_not_created(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="Commented Project",
+            description="A project with comments.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Commented Task",
+            description="A task with comments.",
+            created_by=user,
+        )
+
+        response = logged_in.post(
+            reverse("add_task_comment", args=[project.pk, task.pk]),
+            {"content": "   "},
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("get_task_details", args=[project.pk, task.pk])
+        assert Comment.objects.count() == 0
+
+    def test_unassigned_user_cannot_add_task_comment(self, logged_in, manager):
+        project = Project.objects.create(
+            title="Private Project",
+            description="A project the user cannot access.",
+            created_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Private Task",
+            description="A task the user cannot access.",
+            created_by=manager,
+        )
+
+        response = logged_in.post(
+            reverse("add_task_comment", args=[project.pk, task.pk]),
+            {"content": "I should not be here."},
+        )
+
+        assert response.status_code == 302
+        assert response.url == reverse("active_projects")
+        assert Comment.objects.count() == 0
+
+    def test_task_details_displays_task_comments(self, logged_in, user, manager):
+        project = Project.objects.create(
+            title="Commented Project",
+            description="A project with comments.",
+            created_by=manager,
+        )
+        ProjectAssignment.objects.create(
+            project=project,
+            user=user,
+            assigned_by=manager,
+        )
+        task = Task.objects.create(
+            project=project,
+            title="Commented Task",
+            description="A task with comments.",
+            created_by=user,
+        )
+        Comment.objects.create(
+            task=task,
+            author=manager,
+            content="Task detail note.",
+        )
+
+        response = logged_in.get(reverse("get_task_details", args=[project.pk, task.pk]))
+
+        assert response.status_code == 200
+        assert b"Task detail note." in response.content

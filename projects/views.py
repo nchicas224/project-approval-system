@@ -7,6 +7,7 @@ from django.db.models import Prefetch
 
 from approvals.views import is_manager_or_admin
 from submissions.models import (
+    Comment,
     Project,
     ProjectCreationRequest,
     ProjectAssignment,
@@ -199,6 +200,7 @@ def get_project_details(request, project_id):
         return redirect('active_projects')
     
     tasks = project.tasks.select_related('created_by').order_by('-updated_at')
+    comments = project.comments.select_related('author').order_by('created_at')
 
     context = {
         'project': project,
@@ -210,7 +212,8 @@ def get_project_details(request, project_id):
             project=project,
             user=request.user,
             role='manager'
-        ).exists()
+        ).exists(),
+        'comments': comments,
     }
 
     return render(request, 'projects/project_details.html', context)
@@ -229,6 +232,7 @@ def get_task_details(request, project_id, task_id):
         pk=task_id,
         project=project,
     )
+    comments = task.comments.select_related('author').order_by('created_at')
 
     context = {
         'project': project,
@@ -237,10 +241,67 @@ def get_task_details(request, project_id, task_id):
             project=project,
             user=request.user,
             role='manager',
-        ).exists()
+        ).exists(),
+        'comments': comments,
     }
 
     return render(request, 'projects/task_details.html', context)
+
+
+@login_required
+def add_project_comment(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+
+    if not (has_project_access(request.user, project) or is_admin(request.user)):
+        messages.error(request, 'You do not have permission to comment on this project.')
+        return redirect('active_projects')
+
+    if request.method != 'POST':
+        return redirect('get_project_details', project_id=project.pk)
+
+    content = request.POST.get('content', '').strip()
+
+    if not content:
+        messages.error(request, 'Comment cannot be empty.')
+        return redirect('get_project_details', project_id=project.pk)
+
+    Comment.objects.create(
+        project=project,
+        author=request.user,
+        content=content,
+    )
+
+    messages.success(request, 'Comment added.')
+    return redirect('get_project_details', project_id=project.pk)
+
+
+@login_required
+def add_task_comment(request, project_id, task_id):
+    project = get_object_or_404(Project, pk=project_id)
+
+    if not (has_project_access(request.user, project) or is_admin(request.user)):
+        messages.error(request, 'You do not have permission to comment on this task.')
+        return redirect('active_projects')
+
+    task = get_object_or_404(Task, pk=task_id, project=project)
+
+    if request.method != 'POST':
+        return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
+
+    content = request.POST.get('content', '').strip()
+
+    if not content:
+        messages.error(request, 'Comment cannot be empty.')
+        return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
+
+    Comment.objects.create(
+        task=task,
+        author=request.user,
+        content=content,
+    )
+
+    messages.success(request, 'Comment added.')
+    return redirect('get_task_details', project_id=project.pk, task_id=task.pk)
 
 @login_required
 def submit_task_action(request, project_id, task_id):
